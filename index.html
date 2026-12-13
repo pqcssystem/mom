@@ -1,0 +1,3509 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NotulaAI — 100% Local Storage &amp; Whisper On-Device</title>
+    <style>
+        /* ==================== 1. RESET & GOOGLE PLAY STORE TOKENS (0% CDN, ZERO BLUR) ==================== */
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            background: #E5E7EB;
+            color: #1F2937;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+        button, input, select, textarea {
+            font-family: inherit;
+            font-size: inherit;
+            color: inherit;
+        }
+        button {
+            cursor: pointer;
+            border: none;
+            background: none;
+            padding: 0;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+        :root {
+            --play-green: #01875F;
+            --play-green-dark: #016B4B;
+            --play-green-light: #E6F4EF;
+            --bg-app: #F4F6F9;
+            --bg-card: #FFFFFF;
+            --bg-subtle: #F1F5F9;
+            --border: #E2E8F0;
+            --text-main: #1F2937;
+            --text-muted: #64748B;
+            --warning: #D97706;
+            --warning-bg: #FFFBEB;
+            --danger: #DC2626;
+            --danger-bg: #FEF2F2;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+        }
+
+        /* ==================== 2. APP SHELL & STICKY HEADER (60px) ==================== */
+        #app-shell {
+            width: 100%;
+            max-width: 480px;
+            min-height: 100dvh;
+            margin: 0 auto;
+            background: var(--bg-app);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 24px rgba(15, 23, 42, 0.08);
+        }
+        #app-header {
+            height: 60px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: #FFFFFF;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 14px;
+            gap: 8px;
+        }
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .brand-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #01875F, #10B981);
+            color: #FFFFFF;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .brand-text-wrap {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .brand-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text-main);
+            line-height: 1.15;
+            white-space: nowrap;
+        }
+        .brand-sub {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+        #header-local-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 11px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 800;
+            background: var(--play-green-light);
+            color: var(--play-green-dark);
+            border: 1px solid #A7F3D0;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        #header-local-badge:active { opacity: 0.85; }
+
+        /* ==================== 3. CONTENT:// NOTICE & ACTIVE PROCESS BANNER ==================== */
+        #content-uri-banner {
+            display: none;
+            background: var(--warning-bg);
+            color: #92400E;
+            border-bottom: 1px solid #FDE68A;
+            padding: 8px 12px;
+            font-size: 11.5px;
+            line-height: 1.4;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        #content-uri-banner.visible { display: flex; }
+        .uri-close-btn {
+            color: #92400E;
+            font-weight: 800;
+            font-size: 13px;
+            padding: 2px 6px;
+            flex-shrink: 0;
+        }
+
+        #active-process-banner {
+            display: none;
+            background: #064E3B;
+            color: #FFFFFF;
+            padding: 10px 14px;
+            font-size: 12px;
+            flex-direction: column;
+            gap: 6px;
+            position: sticky;
+            top: 60px;
+            z-index: 95;
+        }
+        #active-process-banner.visible { display: flex; }
+        .proc-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .proc-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            flex: 1;
+        }
+        .css-spinner {
+            width: 18px;
+            height: 18px;
+            border: 2.5px solid rgba(255, 255, 255, 0.25);
+            border-top-color: #34D399;
+            border-radius: 50%;
+            animation: spin 0.75s linear infinite;
+            flex-shrink: 0;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .proc-text-wrap { min-width: 0; flex: 1; }
+        .proc-title {
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .proc-sub {
+            font-size: 11px;
+            color: #A7F3D0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .proc-cancel-btn {
+            padding: 5px 10px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            color: #FFFFFF;
+            font-size: 11px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .proc-bar-track {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .proc-bar-fill {
+            height: 100%;
+            width: 10%;
+            background: #34D399;
+            border-radius: 999px;
+            transition: width 0.2s ease;
+        }
+
+        /* ==================== 4. VIEWS & SYMMETRIC 5-SLOT BOTTOM NAVIGATION ==================== */
+        section.app-view {
+            display: none;
+            padding: 14px 14px 108px 14px;
+            flex: 1;
+            width: 100%;
+        }
+        section.app-view.active { display: block; }
+
+        #bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 480px;
+            height: 68px;
+            background: #FFFFFF;
+            border-top: 1px solid var(--border);
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            align-items: center;
+            z-index: 900;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            height: 100%;
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .nav-item.active {
+            color: var(--play-green);
+            font-weight: 800;
+        }
+        .nav-item svg { width: 22px; height: 22px; }
+        .fab-slot {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        #fabAddBtn {
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #01875F, #059669);
+            color: #FFFFFF;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: -26px;
+            z-index: 950;
+            pointer-events: auto;
+            touch-action: manipulation;
+            box-shadow: 0 5px 14px rgba(1, 135, 95, 0.35);
+            border: 3px solid #FFFFFF;
+        }
+        #fabAddBtn:active { transform: scale(0.93); }
+        #fabAddBtn.busy {
+            background: linear-gradient(135deg, #F97316, #EA580C);
+        }
+        .fab-spinner {
+            width: 24px;
+            height: 24px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #FFFFFF;
+            border-radius: 50%;
+            animation: spin 0.75s linear infinite;
+        }
+
+        /* ==================== 5. CARDS, CHECKPOINT, WHISPER & HOME ==================== */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 14px;
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 12px;
+        }
+        .checkpoint-card {
+            display: none;
+            background: var(--warning-bg);
+            border: 1px solid #FCD34D;
+            border-radius: var(--radius-lg);
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+        .checkpoint-card.visible { display: block; }
+
+        .whisper-home-card {
+            background: #FFFFFF;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 14px;
+            margin-bottom: 12px;
+            box-shadow: var(--shadow-sm);
+        }
+        .whisper-home-card.installed {
+            border-color: #A7F3D0;
+            background: #F7FDFB;
+        }
+        .status-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+        .pill.warn { background: var(--warning-bg); color: #92400E; border: 1px solid #FDE68A; }
+        .pill.info { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
+        .pill.ok { background: var(--play-green-light); color: var(--play-green-dark); border: 1px solid #A7F3D0; }
+
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            background: var(--bg-subtle);
+            border-radius: 999px;
+            overflow: hidden;
+            margin: 8px 0 6px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #01875F, #10B981);
+            border-radius: 999px;
+            transition: width 0.2s ease;
+        }
+
+        .search-wrap {
+            position: relative;
+            margin-bottom: 12px;
+        }
+        .search-wrap svg {
+            position: absolute;
+            left: 13px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 18px;
+            height: 18px;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+        .search-input {
+            width: 100%;
+            height: 42px;
+            padding: 0 14px 0 40px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            background: #FFFFFF;
+            font-size: 13.5px;
+            outline: none;
+        }
+        .search-input:focus { border-color: var(--play-green); }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .stat-box {
+            background: #FFFFFF;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 10px 8px;
+            text-align: center;
+        }
+        .stat-lbl {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 2px;
+        }
+        .stat-num {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .cat-scroll {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            margin-bottom: 12px;
+            scrollbar-width: none;
+        }
+        .cat-scroll::-webkit-scrollbar { display: none; }
+        .cat-pill {
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: 700;
+            background: #FFFFFF;
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .cat-pill.active {
+            background: var(--play-green);
+            color: #FFFFFF;
+            border-color: var(--play-green);
+        }
+
+        .note-card {
+            background: #FFFFFF;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 14px;
+            margin-bottom: 10px;
+            box-shadow: var(--shadow-sm);
+            cursor: pointer;
+        }
+        .note-card:active { border-color: var(--play-green); }
+        .note-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        .note-badges {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .badge-cat {
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            background: var(--play-green-light);
+            color: var(--play-green-dark);
+        }
+        .badge-local {
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 700;
+            background: #F1F5F9;
+            color: #475569;
+        }
+        .note-del-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+        .note-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-bottom: 4px;
+            line-height: 1.3;
+        }
+        .note-preview {
+            font-size: 12.5px;
+            color: var(--text-muted);
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+        .note-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11.5px;
+            color: var(--text-muted);
+            font-weight: 600;
+            padding-top: 8px;
+            border-top: 1px solid #F1F5F9;
+        }
+
+        /* ==================== 6. BUTTONS & FORM CONTROLS ==================== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .btn:active { opacity: 0.85; }
+        .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+        .btn-primary { background: var(--play-green); color: #FFFFFF; }
+        .btn-secondary {
+            background: var(--bg-subtle);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+        }
+        .btn-danger {
+            background: var(--danger-bg);
+            color: var(--danger);
+            border: 1px solid #FECACA;
+        }
+        .btn-warning {
+            background: #D97706;
+            color: #FFFFFF;
+        }
+        .btn-lg { padding: 12px 16px; font-size: 14px; border-radius: 12px; }
+        .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 8px; }
+
+        .field-group { margin-bottom: 12px; }
+        .field-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 5px;
+        }
+        .field-input, .field-select, .field-textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: #FFFFFF;
+            font-size: 13.5px;
+            outline: none;
+        }
+        .field-input:focus, .field-select:focus, .field-textarea:focus {
+            border-color: var(--play-green);
+        }
+        .field-textarea { resize: vertical; min-height: 105px; }
+
+        .diag-box {
+            display: none;
+            margin-top: 10px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 12px;
+            line-height: 1.45;
+            font-weight: 600;
+        }
+        .diag-box.show { display: block; }
+        .diag-box.ok { background: var(--play-green-light); color: var(--play-green-dark); border: 1px solid #A7F3D0; }
+        .diag-box.warn { background: var(--warning-bg); color: #92400E; border: 1px solid #FDE68A; }
+        .diag-box.err { background: var(--danger-bg); color: #991B1B; border: 1px solid #FECACA; }
+
+        /* ==================== 7. STRICT MODALS & BOTTOM SHEETS (ZERO BLUR) ==================== */
+        .overlay-modal, .overlay-sheet {
+            display: none !important;
+            pointer-events: none !important;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.56);
+            padding: 16px;
+        }
+        .overlay-modal.open {
+            display: flex !important;
+            pointer-events: auto !important;
+            z-index: 1200;
+            align-items: center;
+            justify-content: center;
+        }
+        .overlay-sheet.open {
+            display: flex !important;
+            pointer-events: auto !important;
+            z-index: 1200;
+            align-items: flex-end;
+            justify-content: center;
+            padding: 0;
+        }
+        .modal-box {
+            width: 100%;
+            max-width: 440px;
+            max-height: 88dvh;
+            overflow-y: auto;
+            background: #FFFFFF;
+            border-radius: 18px;
+            padding: 18px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.25);
+        }
+        .sheet-box {
+            width: 100%;
+            max-width: 480px;
+            max-height: 88dvh;
+            overflow-y: auto;
+            background: #FFFFFF;
+            border-radius: 20px 20px 0 0;
+            padding: 14px 18px 26px 18px;
+        }
+        .sheet-handle {
+            width: 40px;
+            height: 4px;
+            background: #CBD5E1;
+            border-radius: 999px;
+            margin: 0 auto 14px auto;
+        }
+        .modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+        }
+        .modal-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--bg-subtle);
+            color: var(--text-muted);
+            font-size: 16px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .action-card {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: #FFFFFF;
+            text-align: left;
+            margin-bottom: 10px;
+        }
+        .action-card:active {
+            background: var(--play-green-light);
+            border-color: var(--play-green);
+        }
+        .action-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .action-title {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-bottom: 2px;
+        }
+        .action-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.35;
+        }
+
+        /* ==================== 8. DETAIL VIEW & AUTO-SAVE INDICATOR ==================== */
+        .detail-topbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .back-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: #FFFFFF;
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 18px;
+            font-weight: 700;
+        }
+        .detail-title-input {
+            width: 100%;
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text-main);
+            border: 1px solid transparent;
+            background: transparent;
+            padding: 4px 6px;
+            border-radius: 8px;
+            outline: none;
+        }
+        .detail-title-input:focus {
+            background: #FFFFFF;
+            border-color: var(--play-green);
+        }
+        .autosave-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 4px;
+            margin-bottom: 10px;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+        #autosave-indicator {
+            color: var(--play-green-dark);
+            font-weight: 700;
+        }
+
+        .seg-tabs {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 4px;
+            background: #E2E8F0;
+            padding: 4px;
+            border-radius: 12px;
+            margin-bottom: 14px;
+        }
+        .seg-btn {
+            padding: 8px 4px;
+            border-radius: 9px;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #475569;
+            text-align: center;
+            white-space: nowrap;
+        }
+        .seg-btn.active {
+            background: #FFFFFF;
+            color: var(--play-green);
+        }
+        .detail-tab-pane { display: none; }
+        .detail-tab-pane.active { display: block; }
+
+        .sum-section-title {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--play-green-dark);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .sum-list {
+            margin: 0;
+            padding-left: 18px;
+            color: var(--text-main);
+            font-size: 13.5px;
+        }
+        .sum-list li { margin-bottom: 6px; }
+        .action-item-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 10px;
+            border-radius: 10px;
+            background: var(--bg-subtle);
+            margin-bottom: 8px;
+        }
+        .action-item-row input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            margin-top: 2px;
+            accent-color: var(--play-green);
+            flex-shrink: 0;
+        }
+        .action-item-row.done .ai-task {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        .tr-bubble {
+            background: #FFFFFF;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+        }
+        .tr-bubble-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+        .tr-speaker-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12.5px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+        .tr-avatar {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            color: #FFFFFF;
+            font-size: 10.5px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .tr-time-badge {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--play-green-dark);
+            background: var(--play-green-light);
+            padding: 2px 7px;
+            border-radius: 6px;
+        }
+
+        /* ==================== 9. EXACT STANDARD 1-PAGE A4 FORMAT MOM ==================== */
+        .mom-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+        .mom-scale-viewport {
+            width: 100%;
+            background: #CBD5E1;
+            border-radius: 12px;
+            padding: 10px;
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+        .mom-scale-viewport.zoom-100 { overflow-x: auto; }
+        .mom-scale-inner {
+            position: relative;
+            width: 100%;
+        }
+        .mom-a4-paper {
+            width: 794px;
+            min-height: 1123px;
+            padding: 36px 40px;
+            background: #FFFFFF;
+            color: #000000;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.14);
+            transform-origin: top left;
+            display: flex;
+            flex-direction: column;
+            font-family: Arial, Helvetica, sans-serif;
+            line-height: 1.35;
+        }
+        .mom-project-title {
+            font-size: 14pt;
+            font-weight: 700;
+            text-align: left;
+            text-transform: uppercase;
+            color: #000000;
+            margin: 0 0 2px 0;
+            outline: none;
+        }
+        .mom-meeting-subtitle {
+            font-size: 11.5pt;
+            font-weight: 700;
+            text-align: left;
+            color: #000000;
+            margin: 0 0 12px 0;
+            outline: none;
+        }
+        .mom-meta-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            border: 1px solid #222222;
+            font-size: 10pt;
+            color: #000000;
+        }
+        .mom-meta-table td {
+            border: 1px solid #222222;
+            padding: 4px 6px;
+            vertical-align: top;
+            word-wrap: break-word;
+            outline: none;
+        }
+        .mom-meta-table td.no-right-border { border-right: none !important; }
+        .mom-meta-table td.no-left-border { border-left: none !important; }
+        .mom-discussion-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            border: 1px solid #222222;
+            margin-top: 14px;
+            font-size: 10pt;
+            color: #000000;
+        }
+        .mom-discussion-table th {
+            border: 1px solid #222222;
+            background: #39c63d;
+            color: #000000;
+            font-weight: 700;
+            text-align: center;
+            padding: 6px 5px;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        .mom-discussion-table td {
+            border: 1px solid #222222;
+            padding: 5px 6px;
+            vertical-align: top;
+            height: 26px;
+            word-wrap: break-word;
+            outline: none;
+        }
+        .mom-discussion-table td:first-child { text-align: center; }
+        .mom-page-footer {
+            margin-top: auto;
+            padding-top: 16px;
+            text-align: right;
+            font-size: 9.5pt;
+            color: #000000;
+        }
+        .mom-export-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        /* ==================== 10. ASK LOCAL & RECORDING STUDIO ==================== */
+        .chat-box {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .chat-msg {
+            padding: 10px 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            max-width: 88%;
+            line-height: 1.45;
+            white-space: pre-wrap;
+        }
+        .chat-msg.user {
+            align-self: flex-end;
+            background: var(--play-green);
+            color: #FFFFFF;
+            border-bottom-right-radius: 4px;
+        }
+        .chat-msg.ai {
+            align-self: flex-start;
+            background: #FFFFFF;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            border-bottom-left-radius: 4px;
+        }
+        .chat-input-row { display: flex; gap: 8px; }
+
+        .rec-timer {
+            font-size: 38px;
+            font-weight: 800;
+            text-align: center;
+            color: var(--text-main);
+            font-variant-numeric: tabular-nums;
+            margin: 6px 0 8px 0;
+        }
+        #rec-wave-canvas {
+            width: 100%;
+            height: 60px;
+            background: #F1F5F9;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            display: block;
+            margin-bottom: 10px;
+        }
+        .live-caption-box {
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px;
+            min-height: 70px;
+            max-height: 110px;
+            overflow-y: auto;
+            font-size: 12.5px;
+            color: var(--text-main);
+            margin-bottom: 10px;
+        }
+
+        /* ==================== 11. TOAST ==================== */
+        #toast-container {
+            position: fixed;
+            top: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 28px);
+            max-width: 452px;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            pointer-events: none;
+        }
+        .toast-item {
+            background: #1F2937;
+            color: #FFFFFF;
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 12.5px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            pointer-events: auto;
+        }
+        .toast-item.success { background: #016B4B; }
+        .toast-item.warning { background: #92400E; }
+        .toast-item.error { background: #991B1B; }
+        .toast-close {
+            color: rgba(255, 255, 255, 0.85);
+            font-weight: 800;
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+
+        /* ==================== 12. PRINT A4 ONLY ==================== */
+        @media print {
+            @page { size: A4 portrait; margin: 10mm; }
+            html, body { background: #FFFFFF !important; margin: 0 !important; padding: 0 !important; }
+            body * { visibility: hidden !important; }
+            #mom-a4-paper, #mom-a4-paper * { visibility: visible !important; }
+            #mom-a4-paper {
+                position: fixed !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                min-height: 277mm !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+                transform: none !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .mom-discussion-table th {
+                background: #39c63d !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-shell">
+    <!-- ==================== STICKY HEADER (60px) ==================== -->
+    <header id="app-header">
+        <div class="header-brand">
+            <div class="brand-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                    <line x1="12" y1="19" x2="12" y2="22"/>
+                </svg>
+            </div>
+            <div class="brand-text-wrap">
+                <span class="brand-title">NotulaAI</span>
+                <span class="brand-sub" id="header-storage-sub">Whisper &amp; Local Storage</span>
+            </div>
+        </div>
+        <button type="button" id="header-local-badge" onclick="switchView('local')">
+            <span>💾 100% Lokal</span>
+        </button>
+    </header>
+
+    <!-- ==================== CONTENT:// OPAQUE ORIGIN NOTICE ==================== -->
+    <div id="content-uri-banner">
+        <div>
+            <strong>Mode File Lokal (content://) terdeteksi:</strong> Browser Android membatasi penyimpanan permanen di mode file lokal. Aplikasi otomatis mengaktifkan <em>Safe Memory Fallback</em> agar tidak error. Gunakan Ekspor JSON di tab <strong>Lokal</strong> untuk mencadangkan catatan Anda.
+        </div>
+        <button type="button" class="uri-close-btn" onclick="document.getElementById('content-uri-banner').classList.remove('visible')">✕</button>
+    </div>
+
+    <!-- ==================== REAL-TIME ACTIVE PROCESS BANNER ==================== -->
+    <div id="active-process-banner" role="status" aria-live="polite">
+        <div class="proc-row">
+            <div class="proc-left">
+                <div class="css-spinner"></div>
+                <div class="proc-text-wrap">
+                    <div id="proc-banner-title" class="proc-title">Memproses Lokal...</div>
+                    <div id="proc-banner-sub" class="proc-sub">Disimpan ke Local Storage (0%)</div>
+                </div>
+            </div>
+            <button type="button" id="proc-cancel-btn" class="proc-cancel-btn" onclick="cancelActiveProcess()">Batal</button>
+        </div>
+        <div class="proc-bar-track">
+            <div id="proc-bar-fill" class="proc-bar-fill"></div>
+        </div>
+    </div>
+
+    <!-- ==================== VIEW 1: BERANDA (CATATAN) ==================== -->
+    <section id="view-home" class="app-view active">
+        <!-- Kartu Pemulihan Checkpoint dari Local Storage -->
+        <div id="checkpoint-recovery-card" class="checkpoint-card">
+            <div class="status-row">
+                <span style="font-size:13.5px;font-weight:800;color:#92400E;">⚡ Checkpoint Tersimpan di Local Storage</span>
+                <span class="pill warn">Belum Selesai</span>
+            </div>
+            <div id="checkpoint-desc" style="font-size:12px;color:#78350F;margin-bottom:10px;line-height:1.45;"></div>
+            <div style="display:flex;gap:8px;">
+                <button type="button" class="btn btn-warning btn-sm" style="flex:1;" onclick="recoverSavedCheckpoint()">↻ Pulihkan &amp; Buat MoM</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="discardSavedCheckpoint()">Hapus</button>
+            </div>
+        </div>
+
+        <!-- Kartu Status Mesin Whisper & Local Storage Ringkas -->
+        <div id="home-whisper-card" class="whisper-home-card">
+            <div class="status-row">
+                <span style="font-size:13.5px;font-weight:800;color:var(--text-main);">🎙 Mesin Whisper &amp; Local Storage</span>
+                <span id="home-whisper-pill" class="pill warn">Belum Terpasang</span>
+            </div>
+            <div id="home-whisper-desc" style="font-size:12px;color:var(--text-muted);margin-bottom:10px;line-height:1.45;">
+                100% tanpa server Gemini &amp; tanpa API Key. Semua transkrip, ringkasan, dan MoM A4 diproses &amp; disimpan langsung di <strong>Local Storage</strong> HP.
+            </div>
+            <div id="home-whisper-progress-wrap" style="display:none;margin-bottom:10px;">
+                <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;color:var(--play-green);">
+                    <span id="home-whisper-file-lbl" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:75%;">Menyiapkan...</span>
+                    <span id="home-whisper-pct-lbl">0%</span>
+                </div>
+                <div class="progress-track"><div id="home-whisper-bar" class="progress-fill"></div></div>
+                <div id="home-whisper-mb-lbl" style="font-size:11px;color:var(--text-muted);">Mengunduh file model ke cache HP...</div>
+            </div>
+            <div id="home-whisper-actions">
+                <button type="button" class="btn btn-primary btn-lg" style="width:100%;" onclick="installWhisperModel()">
+                    ⬇ Install Mesin Whisper di HP (~40 MB)
+                </button>
+            </div>
+        </div>
+
+        <!-- Pencarian Instan -->
+        <div class="search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="text" id="home-search-input" class="search-input" placeholder="Cari judul rapat, transkrip, PIC, atau keputusan..." oninput="renderNotesList()">
+        </div>
+
+        <!-- 3 Kartu Statistik -->
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-lbl">Catatan Lokal</div>
+                <div id="stat-total-notes" class="stat-num">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-lbl">Local Storage</div>
+                <div id="stat-storage-kb" class="stat-num" style="color:var(--play-green);">0 KB</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-lbl">Mode Proses</div>
+                <div class="stat-num" style="color:var(--play-green);font-size:13px;">Offline</div>
+            </div>
+        </div>
+
+        <!-- Filter Kategori -->
+        <div class="cat-scroll" id="cat-filter-row">
+            <button type="button" class="cat-pill active" data-cat="Semua" onclick="setCategoryFilter('Semua')">Semua</button>
+            <button type="button" class="cat-pill" data-cat="Rapat" onclick="setCategoryFilter('Rapat')">Rapat</button>
+            <button type="button" class="cat-pill" data-cat="Proyek" onclick="setCategoryFilter('Proyek')">Proyek</button>
+            <button type="button" class="cat-pill" data-cat="Memo Suara" onclick="setCategoryFilter('Memo Suara')">Memo Suara</button>
+            <button type="button" class="cat-pill" data-cat="Kuliah" onclick="setCategoryFilter('Kuliah')">Kuliah</button>
+        </div>
+
+        <!-- Daftar Catatan -->
+        <div id="notes-list-container"></div>
+    </section>
+
+    <!-- ==================== VIEW 2: TEMPLATE MOM ==================== -->
+    <section id="view-templates" class="app-view">
+        <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                <span style="font-size:15px;font-weight:800;">Template MoM Standar A4 (1 Halaman)</span>
+                <span class="pill ok">✓ Default Aktif</span>
+            </div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">
+                Metadata: <strong>18.5% | 24.5% | 16.25% | 24.5% | 16.25%</strong><br>
+                Diskusi: <strong>7% (No) | 53% (Matter) | 19% (PIC) | 21% (Due Date)</strong>
+            </div>
+            <div id="tpl-scale-viewport" class="mom-scale-viewport">
+                <div id="tpl-scale-inner" class="mom-scale-inner">
+                    <div id="tpl-a4-preview" class="mom-a4-paper"></div>
+                </div>
+            </div>
+            <div style="display:flex;gap:8px;">
+                <input type="file" id="custom-tpl-file" accept=".txt,.md,.html" style="display:none;" onchange="handleCustomTemplateUpload(event)">
+                <button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="document.getElementById('custom-tpl-file').click()">+ Unggah Header Kustom</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="resetStandardTemplate()">↻ Reset AZUR BALI</button>
+            </div>
+            <div id="custom-tpl-status" style="font-size:11.5px;color:var(--text-muted);margin-top:8px;"></div>
+        </div>
+    </section>
+
+    <!-- ==================== VIEW 3: LOKAL (LOCAL STORAGE & WHISPER ON-DEVICE) ==================== -->
+    <section id="view-local" class="app-view">
+        <!-- Panel Manajemen Local Storage -->
+        <div class="card">
+            <div class="status-row" style="margin-bottom:8px;">
+                <span style="font-size:15px;font-weight:800;">💾 Manajemen Local Storage</span>
+                <span id="ls-mode-pill" class="pill ok">Aktif</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--text-main);">
+                <span id="ls-usage-label">0 KB / 5.000 KB</span>
+                <span id="ls-notes-count">0 Catatan</span>
+            </div>
+            <div class="progress-track">
+                <div id="ls-usage-bar" class="progress-fill" style="width:2%;"></div>
+            </div>
+            <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:12px;line-height:1.45;">
+                Hanya teks transkrip, ringkasan, tabel MoM A4, dan checkpoint yang disimpan di <code>localStorage</code>. File audio tidak disimpan sebagai base64 agar penyimpanan selalu ringan &amp; bebas error.
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="exportBackupJSON()">⬇ Ekspor Backup .json</button>
+                <input type="file" id="import-backup-file" accept=".json" style="display:none;" onchange="importBackupJSON(event)">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('import-backup-file').click()">⬆ Impor Restore .json</button>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" style="width:100%;" onclick="discardSavedCheckpoint(true)">🧹 Hapus Checkpoint Proses Tersimpan</button>
+        </div>
+
+        <!-- Panel Mesin Whisper On-Device -->
+        <div class="card">
+            <div class="status-row" style="margin-bottom:10px;">
+                <span style="font-size:15px;font-weight:800;">🎙 Mesin Whisper On-Device</span>
+                <span id="tab-whisper-pill" class="pill warn">Belum Terpasang</span>
+            </div>
+            <div id="tab-whisper-cache-info" style="font-size:12px;color:var(--text-muted);background:var(--bg-subtle);padding:10px;border-radius:10px;margin-bottom:12px;line-height:1.5;">
+                Memeriksa cache lokal HP...
+            </div>
+
+            <div class="field-group">
+                <label class="field-label" for="whisper-model-select">Model Whisper (Multilingual)</label>
+                <select id="whisper-model-select" class="field-select" onchange="onWhisperPreferenceChange()">
+                    <option value="Xenova/whisper-tiny">Xenova/whisper-tiny (~40 MB — Cepat &amp; Hemat RAM)</option>
+                    <option value="Xenova/whisper-base">Xenova/whisper-base (~75 MB — Akurasi Lebih Tinggi)</option>
+                </select>
+            </div>
+
+            <div class="field-group">
+                <label class="field-label" for="whisper-lang-select">Bahasa Transkripsi</label>
+                <select id="whisper-lang-select" class="field-select" onchange="onWhisperPreferenceChange()">
+                    <option value="indonesian">Indonesia (id)</option>
+                    <option value="english">Inggris (en)</option>
+                    <option value="auto">Otomatis (Auto-Detect)</option>
+                </select>
+            </div>
+
+            <div id="tab-whisper-progress-wrap" style="display:none;margin-bottom:12px;">
+                <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--play-green);">
+                    <span id="tab-whisper-file-lbl" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:75%;">Menyiapkan...</span>
+                    <span id="tab-whisper-pct-lbl">0%</span>
+                </div>
+                <div class="progress-track"><div id="tab-whisper-bar" class="progress-fill"></div></div>
+                <div id="tab-whisper-mb-lbl" style="font-size:11.5px;color:var(--text-muted);">Mengunduh file ONNX ke cache HP...</div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:8px;">
+                <button type="button" id="btn-whisper-install" class="btn btn-primary btn-lg" onclick="installWhisperModel()">
+                    ⬇ Install Mesin Whisper di HP (~40 MB)
+                </button>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="testWhisperEngine()">🧪 Uji Mesin Whisper</button>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="askClearWhisperCache()">🗑 Hapus Cache Whisper</button>
+                </div>
+            </div>
+            <div id="whisper-diag-box" class="diag-box"></div>
+        </div>
+    </section>
+
+    <!-- ==================== VIEW 4: SETELAN ==================== -->
+    <section id="view-settings" class="app-view">
+        <div class="card">
+            <div style="font-size:15px;font-weight:800;margin-bottom:10px;">Pengaturan Default Dokumen</div>
+            <div class="field-group">
+                <label class="field-label" for="set-default-project">Nama Proyek / Perusahaan Default</label>
+                <input type="text" id="set-default-project" class="field-input" placeholder="Mis: AZUR BALI - INTERIOR BUNGALOW 9" onchange="saveSettingsPrefs()">
+            </div>
+            <div class="field-group">
+                <label class="field-label" for="set-default-lang">Bahasa Transkrip Default</label>
+                <select id="set-default-lang" class="field-select" onchange="saveSettingsPrefs()">
+                    <option value="indonesian">Bahasa Indonesia (id-ID)</option>
+                    <option value="english">English (en-US)</option>
+                    <option value="auto">Otomatis</option>
+                </select>
+            </div>
+            <div class="field-group">
+                <label class="field-label" for="set-default-model">Model Whisper Default</label>
+                <select id="set-default-model" class="field-select" onchange="saveSettingsPrefs()">
+                    <option value="Xenova/whisper-tiny">Xenova/whisper-tiny (~40 MB)</option>
+                    <option value="Xenova/whisper-base">Xenova/whisper-base (~75 MB)</option>
+                </select>
+            </div>
+            <div style="font-size:11.5px;color:var(--play-green-dark);font-weight:700;">💾 Semua setelan tersimpan otomatis ke Local Storage.</div>
+        </div>
+
+        <div class="card">
+            <div style="font-size:15px;font-weight:800;margin-bottom:8px;">Arsitektur 100% Lokal Anti-Crash</div>
+            <div style="font-size:12px;color:var(--text-muted);background:var(--bg-subtle);padding:10px;border-radius:10px;line-height:1.55;margin-bottom:12px;">
+                • <strong>Zero Server Gemini</strong>: Tidak ada API Key &amp; tidak ada data keluar.<br>
+                • <strong>Checkpoint Local Storage</strong>: Setiap segmen 28 detik langsung disimpan.<br>
+                • <strong>Hemat RAM Android</strong>: ONNX WASM 1-Thread (<code>q8</code>), rekam 32 kbps, tanpa blur GPU.
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+                <button type="button" class="btn btn-secondary" onclick="reloadSampleMeeting()">↻ Muat / Reset Contoh Awal (AZUR BALI)</button>
+                <button type="button" class="btn btn-danger" onclick="askConfirmClearAll()">🗑 Bersihkan Semua Catatan di Local Storage</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== VIEW 5: DETAIL CATATAN (4 TAB) ==================== -->
+    <section id="view-detail" class="app-view">
+        <div class="detail-topbar">
+            <button type="button" class="back-btn" onclick="switchView('home')" aria-label="Kembali">←</button>
+            <div style="flex:1;min-width:0;">
+                <input type="text" id="detail-title-input" class="detail-title-input" oninput="updateCurrentNoteTitle()">
+            </div>
+        </div>
+        <div class="autosave-row">
+            <span id="detail-meta-sub"></span>
+            <span id="autosave-indicator">💾 Tersimpan di Local Storage</span>
+        </div>
+
+        <!-- 4 Tab Segmented (Format MoM Default Aktif) -->
+        <div class="seg-tabs">
+            <button type="button" class="seg-btn active" data-tab="mom" onclick="switchDetailTab('mom')">Format MoM</button>
+            <button type="button" class="seg-btn" data-tab="summary" onclick="switchDetailTab('summary')">Ringkasan</button>
+            <button type="button" class="seg-btn" data-tab="transcript" onclick="switchDetailTab('transcript')">Transkrip</button>
+            <button type="button" class="seg-btn" data-tab="ask" onclick="switchDetailTab('ask')">Tanya Lokal</button>
+        </div>
+
+        <!-- Pane 1: Format MoM A4 Standar (Default Aktif) -->
+        <div id="pane-mom" class="detail-tab-pane active">
+            <div class="mom-toolbar">
+                <button type="button" id="btn-mom-zoom" class="btn btn-secondary btn-sm" onclick="toggleMoMZoom()">🔍 Fit A4</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openMoMEditModal()">✎ Edit Info &amp; Peserta</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="syncMoMFromLocalSummary()">↻ Sinkron dari Ringkasan AI</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="addMoMRow()">+ Baris</button>
+            </div>
+
+            <!-- Auto-Scale A4 Container -->
+            <div id="mom-scale-viewport" class="mom-scale-viewport">
+                <div id="mom-scale-inner" class="mom-scale-inner">
+                    <div id="mom-a4-paper" class="mom-a4-paper" oninput="saveEditedMoMFromDOM()"></div>
+                </div>
+            </div>
+
+            <!-- Tombol Ekspor -->
+            <div class="mom-export-grid">
+                <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">🖨 Print / PDF A4</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="exportMoMWord()">📄 Word (.doc)</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="exportMoMMarkdown()">📝 Markdown (.md)</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="copyMoMPlainText()">📋 Salin Teks</button>
+                <button type="button" class="btn btn-primary btn-sm" style="grid-column: span 2;" onclick="shareMoMWhatsApp()">💬 Bagikan ke WhatsApp</button>
+            </div>
+        </div>
+
+        <!-- Pane 2: Ringkasan Lokal -->
+        <div id="pane-summary" class="detail-tab-pane">
+            <div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="regenerateLocalSummary()">↻ Proses Ulang Ringkasan Lokal</button>
+            </div>
+            <div id="summary-content-box"></div>
+        </div>
+
+        <!-- Pane 3: Transkrip -->
+        <div id="pane-transcript" class="detail-tab-pane">
+            <div style="display:flex;gap:8px;margin-bottom:10px;">
+                <input type="text" id="tr-search-input" class="field-input" style="padding:8px 10px;font-size:12.5px;" placeholder="Cari kata di transkrip..." oninput="renderTranscriptPane()">
+                <button type="button" class="btn btn-secondary btn-sm" style="white-space:nowrap;" onclick="openEditTranscriptModal()">✎ Edit</button>
+                <button type="button" class="btn btn-secondary btn-sm" style="white-space:nowrap;" onclick="copyTranscriptText()">Salin</button>
+            </div>
+            <div id="transcript-bubbles-box"></div>
+        </div>
+
+        <!-- Pane 4: Tanya Lokal (100% Offline Search & Q&A) -->
+        <div id="pane-ask" class="detail-tab-pane">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+                <button type="button" class="cat-pill" onclick="sendQuickQuestion('Sebutkan semua daftar tugas beserta PIC dan tenggat waktunya.')">Daftar tugas &amp; PIC</button>
+                <button type="button" class="cat-pill" onclick="sendQuickQuestion('Apa saja keputusan penting dalam rapat ini?')">Keputusan rapat</button>
+                <button type="button" class="cat-pill" onclick="sendQuickQuestion('Buat draft pesan follow-up singkat dari rapat ini.')">Draft follow-up</button>
+            </div>
+            <div id="ask-chat-box" class="chat-box"></div>
+            <div class="chat-input-row">
+                <input type="text" id="ask-input" class="field-input" placeholder="Tanyakan PIC, tenggat, atau topik rapat..." onkeydown="if(event.key==='Enter') sendAskMessage()">
+                <button type="button" class="btn btn-primary" onclick="sendAskMessage()">Cari</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== SYMMETRIC 5-SLOT BOTTOM NAVIGATION ==================== -->
+    <nav id="bottom-nav" aria-label="Navigasi Utama">
+        <button type="button" class="nav-item active" data-nav="home" onclick="switchView('home')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+            <span>Catatan</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="templates" onclick="switchView('templates')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/>
+            </svg>
+            <span>Template</span>
+        </button>
+        <div class="fab-slot">
+            <button type="button" id="fabAddBtn" onclick="handleFabClick()" aria-label="Mulai Catatan Baru">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+            </button>
+        </div>
+        <button type="button" class="nav-item" data-nav="local" onclick="switchView('local')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+            </svg>
+            <span>Lokal</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="settings" onclick="switchView('settings')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+            <span>Setelan</span>
+        </button>
+    </nav>
+</div>
+
+<!-- Hidden Audio File Input -->
+<input type="file" id="audio-file-input" accept="audio/*,.mp3,.m4a,.wav,.ogg,.webm,.aac,.flac" style="display:none;" onchange="handleAudioFileImport(event)">
+
+<!-- ==================== BOTTOM SHEET: MULAI CATATAN BARU ==================== -->
+<div id="sheet-new-note" class="overlay-sheet" onclick="if(event.target===this) closeOverlay('sheet-new-note')">
+    <div class="sheet-box">
+        <div class="sheet-handle"></div>
+        <div class="modal-head">
+            <span class="modal-title">Mulai Catatan Baru (100% Lokal)</span>
+            <button type="button" class="modal-close" onclick="closeOverlay('sheet-new-note')">✕</button>
+        </div>
+
+        <button type="button" class="action-card" onclick="openRecordStudio()">
+            <div class="action-icon" style="background:#E6F4EF;color:#01875F;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/>
+                </svg>
+            </div>
+            <div>
+                <div class="action-title">Rekam Suara Langsung (+ Live Caption)</div>
+                <div class="action-desc">Rekam ringan 32 kbps + Live Caption otomatis, lalu transkrip penuh via Whisper Lokal.</div>
+            </div>
+        </button>
+
+        <button type="button" class="action-card" onclick="triggerAudioImport()">
+            <div class="action-icon" style="background:#EFF6FF;color:#2563EB;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+            </div>
+            <div>
+                <div class="action-title">Impor File Audio (Whisper Lokal)</div>
+                <div class="action-desc">MP3, WAV, M4A, OGG, WEBM. Diproses per 28 detik &amp; checkpoint disimpan ke Local Storage.</div>
+            </div>
+        </button>
+
+        <button type="button" class="action-card" onclick="openManualNoteModal()">
+            <div class="action-icon" style="background:#FFFBEB;color:#D97706;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                </svg>
+            </div>
+            <div>
+                <div class="action-title">Tempel Transkrip / Ketik Catatan Manual</div>
+                <div class="action-desc">Langsung buat Ringkasan &amp; Format MoM A4 secara instan di perangkat (&lt; 50ms).</div>
+            </div>
+        </button>
+    </div>
+</div>
+
+<!-- ==================== MODAL: STUDIO REKAM ==================== -->
+<div id="modal-record" class="overlay-modal">
+    <div class="modal-box">
+        <div class="modal-head">
+            <span class="modal-title">🎙 Studio Rekam (32 kbps)</span>
+            <button type="button" class="modal-close" onclick="cancelRecording()">✕</button>
+        </div>
+        <div id="rec-timer" class="rec-timer">00:00</div>
+        <canvas id="rec-wave-canvas"></canvas>
+        <div style="font-size:11.5px;font-weight:700;color:var(--text-muted);margin-bottom:4px;">Live Caption (Disimpan ke Local Storage):</div>
+        <div id="rec-live-caption" class="live-caption-box">Menunggu suara...</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+            <button type="button" id="btn-rec-pause" class="btn btn-secondary" onclick="togglePauseRecording()">⏸ Jeda</button>
+            <button type="button" class="btn btn-danger" onclick="cancelRecording()">✕ Batal</button>
+        </div>
+        <button type="button" class="btn btn-primary" style="width:100%;margin-bottom:8px;" onclick="stopAndProcessRecording(false)">⏹ Selesai &amp; Transkrip Whisper Lokal</button>
+        <button type="button" class="btn btn-secondary btn-sm" style="width:100%;" onclick="stopAndProcessRecording(true)">⚡ Pakai Teks Live Caption Langsung</button>
+    </div>
+</div>
+
+<!-- ==================== MODAL: TEMPEL TRANSKRIP MANUAL ==================== -->
+<div id="modal-manual" class="overlay-modal" onclick="if(event.target===this) closeOverlay('modal-manual')">
+    <div class="modal-box">
+        <div class="modal-head">
+            <span class="modal-title">Tempel Transkrip / Catatan Manual</span>
+            <button type="button" class="modal-close" onclick="closeOverlay('modal-manual')">✕</button>
+        </div>
+        <div class="field-group">
+            <label class="field-label">Judul Rapat</label>
+            <input type="text" id="manual-title" class="field-input" placeholder="Mis: Weekly Coordination Meeting">
+        </div>
+        <div class="field-group">
+            <label class="field-label">Kategori</label>
+            <select id="manual-cat" class="field-select">
+                <option value="Rapat">Rapat</option>
+                <option value="Proyek">Proyek</option>
+                <option value="Memo Suara">Memo Suara</option>
+                <option value="Kuliah">Kuliah</option>
+            </select>
+        </div>
+        <div class="field-group">
+            <label class="field-label">Isi Transkrip / Catatan</label>
+            <textarea id="manual-text" class="field-textarea" placeholder="Tempel teks hasil rapat atau percakapan di sini..."></textarea>
+        </div>
+        <button type="button" class="btn btn-primary" style="width:100%;" onclick="submitManualNote()">✨ Buat Ringkasan &amp; MoM A4 Lokal</button>
+    </div>
+</div>
+
+<!-- ==================== MODAL: EDIT TRANSKRIP ==================== -->
+<div id="modal-edit-transcript" class="overlay-modal" onclick="if(event.target===this) closeOverlay('modal-edit-transcript')">
+    <div class="modal-box">
+        <div class="modal-head">
+            <span class="modal-title">✎ Edit Transkrip Manual</span>
+            <button type="button" class="modal-close" onclick="closeOverlay('modal-edit-transcript')">✕</button>
+        </div>
+        <div class="field-group">
+            <textarea id="edit-transcript-textarea" class="field-textarea" style="min-height:180px;"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="closeOverlay('modal-edit-transcript')">Batal</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="saveEditedTranscriptModal()">Simpan ke Local Storage</button>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== MODAL: EDIT INFO & PESERTA MOM ==================== -->
+<div id="modal-mom-edit" class="overlay-modal" onclick="if(event.target===this) closeOverlay('modal-mom-edit')">
+    <div class="modal-box">
+        <div class="modal-head">
+            <span class="modal-title">✎ Edit Info &amp; Peserta MoM</span>
+            <button type="button" class="modal-close" onclick="closeOverlay('modal-mom-edit')">✕</button>
+        </div>
+        <div class="field-group">
+            <label class="field-label">Judul Proyek (Baris 1)</label>
+            <input type="text" id="mom-in-project" class="field-input">
+        </div>
+        <div class="field-group">
+            <label class="field-label">Subjudul Rapat (Baris 2)</label>
+            <input type="text" id="mom-in-subtitle" class="field-input">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div class="field-group">
+                <label class="field-label">Date</label>
+                <input type="text" id="mom-in-date" class="field-input">
+            </div>
+            <div class="field-group">
+                <label class="field-label">Time</label>
+                <input type="text" id="mom-in-time" class="field-input">
+            </div>
+        </div>
+        <div class="field-group">
+            <label class="field-label">Location</label>
+            <input type="text" id="mom-in-location" class="field-input">
+        </div>
+        <div class="field-group">
+            <label class="field-label">Attendees In person (1 baris per peserta: Nama - INSTANSI)</label>
+            <textarea id="mom-in-attendees" class="field-textarea" style="min-height:110px;"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="closeOverlay('modal-mom-edit')">Batal</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="applyMoMEditModal()">Terapkan ke A4</button>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== MODAL: GANTI NAMA PEMBICARA ==================== -->
+<div id="modal-rename-speaker" class="overlay-modal" onclick="if(event.target===this) closeOverlay('modal-rename-speaker')">
+    <div class="modal-box" style="max-width:360px;">
+        <div class="modal-head">
+            <span class="modal-title">Ganti Nama Pembicara</span>
+            <button type="button" class="modal-close" onclick="closeOverlay('modal-rename-speaker')">✕</button>
+        </div>
+        <div class="field-group">
+            <label class="field-label" id="rename-speaker-old-lbl">Nama baru:</label>
+            <input type="text" id="rename-speaker-input" class="field-input">
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="closeOverlay('modal-rename-speaker')">Batal</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="confirmRenameSpeaker()">Simpan</button>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== MODAL: KONFIRMASI KUSTOM ==================== -->
+<div id="modal-confirm" class="overlay-modal" onclick="if(event.target===this) closeOverlay('modal-confirm')">
+    <div class="modal-box" style="max-width:360px;">
+        <div class="modal-head">
+            <span id="confirm-title" class="modal-title">Konfirmasi</span>
+            <button type="button" class="modal-close" onclick="closeOverlay('modal-confirm')">✕</button>
+        </div>
+        <div id="confirm-msg" style="font-size:13.5px;color:var(--text-muted);margin-bottom:16px;"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="closeOverlay('modal-confirm')">Batal</button>
+            <button type="button" id="confirm-ok-btn" class="btn btn-danger btn-sm">Ya, Lanjutkan</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container"></div>
+
+<script>
+(function () {
+    "use strict";
+
+    // ==================== 1. CONFIG & 100% LOCAL STORAGE KEYS (ZERO SERVER) ====================
+    const TRANSFORMERS_CDN = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.4.0";
+    const LS_KEYS = {
+        NOTES: "notula_local_notes",
+        JOB: "notula_local_active_job",
+        PREFS: "notula_local_settings",
+        CUSTOM_TPL: "notula_local_custom_tpl"
+    };
+
+    const isContentUri = location.protocol === "content:" || location.protocol === "file:" || location.origin === "null";
+    let lsAvailable = true;
+    const memKV = {};
+
+    // Safe Local Storage Wrapper with QuotaExceededError & content:// fallback
+    const safeLocalStorage = {
+        test() {
+            try {
+                const k = "__notula_ls_test__";
+                window.localStorage.setItem(k, "1");
+                window.localStorage.removeItem(k);
+                lsAvailable = true;
+            } catch (e) {
+                lsAvailable = false;
+            }
+            return lsAvailable;
+        },
+        get(k) {
+            try {
+                if (lsAvailable) return window.localStorage.getItem(k);
+            } catch (e) { lsAvailable = false; }
+            return Object.prototype.hasOwnProperty.call(memKV, k) ? memKV[k] : null;
+        },
+        set(k, v) {
+            const str = String(v);
+            memKV[k] = str;
+            if (!lsAvailable) return false;
+            try {
+                window.localStorage.setItem(k, str);
+                return true;
+            } catch (e) {
+                if (e && (e.name === "QuotaExceededError" || e.code === 22)) {
+                    showToast("Local Storage hampir penuh! Ekspor cadangan JSON & hapus catatan lama.", "warning");
+                }
+                return false;
+            }
+        },
+        remove(k) {
+            delete memKV[k];
+            try { if (lsAvailable) window.localStorage.removeItem(k); } catch (e) {}
+        },
+        getUsageKB() {
+            let totalChars = 0;
+            try {
+                if (lsAvailable) {
+                    for (let i = 0; i < window.localStorage.length; i++) {
+                        const key = window.localStorage.key(i);
+                        if (key && key.startsWith("notula_")) {
+                            const val = window.localStorage.getItem(key) || "";
+                            totalChars += key.length + val.length;
+                        }
+                    }
+                } else {
+                    Object.keys(memKV).forEach((key) => { totalChars += key.length + String(memKV[key] || "").length; });
+                }
+            } catch (e) {}
+            return Math.max(1, Math.round((totalChars * 2) / 1024));
+        }
+    };
+
+    // Global App State
+    let allNotes = [];
+    let currentNoteId = null;
+    let currentCategory = "Semua";
+    let currentDetailTab = "mom";
+    let momZoom100 = false;
+    let activeProcess = { running: false, title: "", abortCtrl: null };
+
+    let appPrefs = {
+        defaultProject: "AZUR BALI - INTERIOR BUNGALOW 9",
+        whisperModel: "Xenova/whisper-tiny",
+        whisperLang: "indonesian"
+    };
+
+    let whisperState = {
+        installed: false,
+        installing: false,
+        cacheSizeMB: 0,
+        worker: null,
+        useWorker: false,
+        mainPipeline: null,
+        loadedModelId: null
+    };
+
+    // Recording State (RAM-safe, never stored as base64 in localStorage)
+    let mediaRecorder = null;
+    let recStream = null;
+    let recChunks = [];
+    let recStartTime = 0;
+    let recPausedMs = 0;
+    let recPauseStart = 0;
+    let recTimerInterval = null;
+    let recIsPaused = false;
+    let recLiveTranscript = "";
+    let speechRec = null;
+    let recAudioCtx = null;
+    let recAnalyser = null;
+    let recWaveRaf = null;
+    let pendingRenameSpeakerOld = "";
+
+    // ==================== 2. TOAST, OVERLAYS, NAVIGATION & PROCESS BANNER ====================
+    function showToast(msg, type) {
+        const container = document.getElementById("toast-container");
+        if (!container) return;
+        const el = document.createElement("div");
+        el.className = "toast-item " + (type || "info");
+        const span = document.createElement("span");
+        span.textContent = msg;
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "toast-close";
+        closeBtn.textContent = "✕";
+        closeBtn.onclick = () => el.remove();
+        el.appendChild(span);
+        el.appendChild(closeBtn);
+        container.appendChild(el);
+        setTimeout(() => { if (el.parentNode) el.remove(); }, 4200);
+    }
+
+    window.onerror = function (message) {
+        showToast("Info Lokal: " + String(message).slice(0, 90), "error");
+        return false;
+    };
+
+    function openOverlay(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add("open");
+    }
+    window.closeOverlay = function (id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove("open");
+    };
+
+    window.switchView = function (viewName) {
+        document.querySelectorAll("section.app-view").forEach((v) => v.classList.remove("active"));
+        const target = document.getElementById("view-" + viewName);
+        if (target) target.classList.add("active");
+
+        document.querySelectorAll("#bottom-nav .nav-item").forEach((b) => {
+            b.classList.toggle("active", b.dataset.nav === viewName);
+        });
+
+        if (viewName === "templates") renderTemplatePreview();
+        if (viewName === "local") {
+            updateLocalStorageUI();
+            renderWhisperUI();
+        }
+        if (viewName === "settings") renderSettingsUI();
+        window.scrollTo(0, 0);
+    };
+
+    const FAB_PLUS_SVG = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+
+    function setActiveProcess(title, sub, pct, abortCtrl) {
+        activeProcess.running = true;
+        activeProcess.title = title || "Memproses Lokal...";
+        if (abortCtrl !== undefined) activeProcess.abortCtrl = abortCtrl;
+
+        const banner = document.getElementById("active-process-banner");
+        banner.classList.add("visible");
+        document.getElementById("proc-banner-title").textContent = activeProcess.title;
+        document.getElementById("proc-banner-sub").textContent = (sub || "Disimpan ke Local Storage") + (pct != null ? " (" + pct + "%)" : "");
+        document.getElementById("proc-bar-fill").style.width = Math.max(5, Math.min(100, pct || 15)) + "%";
+        document.getElementById("proc-cancel-btn").style.display = activeProcess.abortCtrl ? "inline-block" : "none";
+
+        const fab = document.getElementById("fabAddBtn");
+        fab.classList.add("busy");
+        fab.innerHTML = '<div class="fab-spinner"></div>';
+    }
+
+    function clearActiveProcess() {
+        activeProcess.running = false;
+        activeProcess.title = "";
+        activeProcess.abortCtrl = null;
+        document.getElementById("active-process-banner").classList.remove("visible");
+
+        const fab = document.getElementById("fabAddBtn");
+        fab.classList.remove("busy");
+        fab.innerHTML = FAB_PLUS_SVG;
+    }
+
+    window.cancelActiveProcess = function () {
+        if (activeProcess.abortCtrl) {
+            try { activeProcess.abortCtrl.abort(); } catch (e) {}
+            showToast("Proses dibatalkan. Checkpoint tersimpan di Local Storage.", "warning");
+        }
+        clearActiveProcess();
+        renderCheckpointCard();
+    };
+
+    window.handleFabClick = function () {
+        if (activeProcess.running) {
+            showToast("Sedang berjalan: " + activeProcess.title + " (tersimpan di Local Storage).", "warning");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            return;
+        }
+        openOverlay("sheet-new-note");
+    };
+
+    // ==================== 3. PERSISTENCE (100% LOCAL STORAGE + CHECKPOINT) ====================
+    function persistNotes() {
+        safeLocalStorage.set(LS_KEYS.NOTES, JSON.stringify(allNotes));
+        updateLocalStorageUI();
+        flashAutoSaveIndicator();
+    }
+
+    function loadNotesFromLocalStorage() {
+        const raw = safeLocalStorage.get(LS_KEYS.NOTES);
+        if (raw) {
+            try {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) allNotes = parsed;
+            } catch (e) { allNotes = []; }
+        }
+    }
+
+    function flashAutoSaveIndicator() {
+        const el = document.getElementById("autosave-indicator");
+        if (!el) return;
+        el.textContent = "💾 Menyimpan...";
+        setTimeout(() => { el.textContent = "💾 Tersimpan di Local Storage"; }, 350);
+    }
+
+    function saveCheckpoint(jobObj) {
+        safeLocalStorage.set(LS_KEYS.JOB, JSON.stringify(Object.assign({ updatedAt: Date.now() }, jobObj)));
+        updateLocalStorageUI();
+    }
+
+    function getSavedCheckpoint() {
+        const raw = safeLocalStorage.get(LS_KEYS.JOB);
+        if (!raw) return null;
+        try { return JSON.parse(raw); } catch (e) { return null; }
+    }
+
+    function clearCheckpoint() {
+        safeLocalStorage.remove(LS_KEYS.JOB);
+        renderCheckpointCard();
+        updateLocalStorageUI();
+    }
+
+    function renderCheckpointCard() {
+        const card = document.getElementById("checkpoint-recovery-card");
+        const desc = document.getElementById("checkpoint-desc");
+        const job = getSavedCheckpoint();
+        if (!job || activeProcess.running) {
+            card.classList.remove("visible");
+            return;
+        }
+        card.classList.add("visible");
+        const linesCount = (job.transcript || "").split(/\n+/).filter(Boolean).length;
+        desc.innerHTML = "<strong>" + escHtml(job.title || "Catatan Tertunda") + "</strong><br>" +
+            "Progres terakhir: Segmen " + (job.completedSegs || 0) + "/" + (job.totalSegs || 1) +
+            " (" + linesCount + " baris transkrip tersimpan). Ketuk Pulihkan untuk langsung membuat Ringkasan &amp; MoM A4.";
+    }
+
+    window.recoverSavedCheckpoint = function () {
+        const job = getSavedCheckpoint();
+        if (!job) { renderCheckpointCard(); return; }
+        const noteId = job.noteId || ("note_" + Date.now());
+        let note = allNotes.find((n) => n.id === noteId);
+        if (!note) {
+            note = createEmptyNoteObject(noteId, job.title || "Catatan Dipulihkan", job.category || "Rapat", job.audioDuration || 0);
+            allNotes.unshift(note);
+        }
+        note.transcript = job.transcript || note.transcript || "[00:00] Pembicara 1: (Transkrip kosong).";
+        note.engineUsed = "Pulih dari Local Storage";
+        applyLocalSummaryAndMoMToNote(note);
+        persistNotes();
+        clearCheckpoint();
+        renderNotesList();
+        openDetailNote(note.id);
+        showToast("Proses dipulihkan dari Local Storage!", "success");
+    };
+
+    window.discardSavedCheckpoint = function (showMsg) {
+        clearCheckpoint();
+        if (showMsg) showToast("Checkpoint proses di Local Storage telah dihapus.", "info");
+    };
+
+    function updateLocalStorageUI() {
+        const kb = safeLocalStorage.getUsageKB();
+        const pct = Math.min(100, Math.max(2, Math.round((kb / 5000) * 100)));
+        const statKb = document.getElementById("stat-storage-kb");
+        if (statKb) statKb.textContent = kb + " KB";
+        const statNotes = document.getElementById("stat-total-notes");
+        if (statNotes) statNotes.textContent = allNotes.length;
+
+        const lbl = document.getElementById("ls-usage-label");
+        if (lbl) lbl.textContent = kb.toLocaleString("id-ID") + " KB / 5.000 KB (" + pct + "%)";
+        const cnt = document.getElementById("ls-notes-count");
+        if (cnt) cnt.textContent = allNotes.length + " Catatan";
+        const bar = document.getElementById("ls-usage-bar");
+        if (bar) bar.style.width = pct + "%";
+        const pill = document.getElementById("ls-mode-pill");
+        if (pill) {
+            pill.className = lsAvailable ? "pill ok" : "pill warn";
+            pill.textContent = lsAvailable ? "Local Storage Aktif" : "Safe Memory Fallback";
+        }
+    }
+
+    // ==================== 4. HELPERS ====================
+    function escHtml(s) {
+        return String(s == null ? "" : s)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+    function fmtTime(sec) {
+        const s = Math.max(0, Math.floor(sec || 0));
+        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+    }
+    function fmtDateShort(ts) {
+        try { return new Date(ts).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }); } catch (e) { return "-"; }
+    }
+
+    // ==================== 5. WHISPER ON-DEVICE ENGINE (CHECK, INSTALL, WORKER/MAIN) ====================
+    function getModelSizeLabel(modelId) {
+        return modelId.includes("base") ? "~75 MB" : "~40 MB";
+    }
+
+    async function checkWhisperInstalledOnDevice() {
+        let foundInCache = false;
+        let totalBytes = 0;
+        try {
+            if ("caches" in window) {
+                const cache = await caches.open("transformers-cache");
+                const keys = await cache.keys();
+                const slug = appPrefs.whisperModel.toLowerCase();
+                for (const req of keys) {
+                    const url = (req.url || "").toLowerCase();
+                    if (url.includes(slug) || url.includes("whisper")) {
+                        foundInCache = true;
+                        try {
+                            const resp = await cache.match(req);
+                            if (resp) {
+                                const cl = resp.headers.get("content-length");
+                                if (cl) totalBytes += parseInt(cl, 10) || 0;
+                            }
+                        } catch (e) {}
+                    }
+                }
+            }
+        } catch (e) {}
+
+        const flag = safeLocalStorage.get("notula_whisper_ok_" + appPrefs.whisperModel) === "1";
+        whisperState.installed = foundInCache || flag || (whisperState.loadedModelId === appPrefs.whisperModel);
+        whisperState.cacheSizeMB = totalBytes > 0 ? Math.round((totalBytes / (1024 * 1024)) * 10) / 10 : (whisperState.installed ? (appPrefs.whisperModel.includes("base") ? 75 : 40) : 0);
+        renderWhisperUI();
+        return whisperState.installed;
+    }
+
+    function updateWhisperProgressUI(fileName, pct, loadedMB, totalMB) {
+        const cleanFile = String(fileName || "model").split("/").pop();
+        const pctNum = Math.max(0, Math.min(100, Math.round(pct || 0)));
+        const mbStr = totalMB > 0 ? (loadedMB.toFixed(1) + " MB / " + totalMB.toFixed(1) + " MB") : ("Mengunduh " + cleanFile + "...");
+
+        ["home", "tab"].forEach((prefix) => {
+            const wrap = document.getElementById(prefix + "-whisper-progress-wrap");
+            if (wrap) wrap.style.display = "block";
+            const fLbl = document.getElementById(prefix + "-whisper-file-lbl");
+            if (fLbl) fLbl.textContent = cleanFile;
+            const pLbl = document.getElementById(prefix + "-whisper-pct-lbl");
+            if (pLbl) pLbl.textContent = pctNum + "%";
+            const bar = document.getElementById(prefix + "-whisper-bar");
+            if (bar) bar.style.width = pctNum + "%";
+            const mbLbl = document.getElementById(prefix + "-whisper-mb-lbl");
+            if (mbLbl) mbLbl.textContent = mbStr;
+        });
+
+        setActiveProcess("Menginstal Mesin Whisper...", cleanFile + " • " + mbStr, pctNum, activeProcess.abortCtrl);
+    }
+
+    function hideWhisperProgressUI() {
+        ["home", "tab"].forEach((prefix) => {
+            const wrap = document.getElementById(prefix + "-whisper-progress-wrap");
+            if (wrap) wrap.style.display = "none";
+        });
+    }
+
+    function renderWhisperUI() {
+        const mSel = document.getElementById("whisper-model-select");
+        if (mSel) mSel.value = appPrefs.whisperModel;
+        const lSel = document.getElementById("whisper-lang-select");
+        if (lSel) lSel.value = appPrefs.whisperLang;
+
+        const sizeLbl = getModelSizeLabel(appPrefs.whisperModel);
+        const homeCard = document.getElementById("home-whisper-card");
+        const homePill = document.getElementById("home-whisper-pill");
+        const homeDesc = document.getElementById("home-whisper-desc");
+        const homeActions = document.getElementById("home-whisper-actions");
+        const tabPill = document.getElementById("tab-whisper-pill");
+        const tabCache = document.getElementById("tab-whisper-cache-info");
+        const btnInstall = document.getElementById("btn-whisper-install");
+
+        if (whisperState.installing) {
+            homePill.className = "pill info";
+            homePill.textContent = "Menginstal...";
+            tabPill.className = "pill info";
+            tabPill.textContent = "Menginstal...";
+            if (btnInstall) { btnInstall.disabled = true; btnInstall.textContent = "⏳ Sedang Mengunduh Model..."; }
+            return;
+        }
+        if (btnInstall) btnInstall.disabled = false;
+
+        if (whisperState.installed) {
+            homeCard.classList.add("installed");
+            homePill.className = "pill ok";
+            homePill.textContent = "● Whisper Siap";
+            homeDesc.innerHTML = "Model aktif: <strong>" + escHtml(appPrefs.whisperModel) + "</strong> (~" + whisperState.cacheSizeMB + " MB). 100% lokal di HP &amp; tersimpan di <strong>Local Storage</strong>.";
+            homeActions.innerHTML = '<div style="display:flex;gap:8px;">' +
+                '<button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="openRecordStudio()">🎙 Rekam Sekarang</button>' +
+                '<button type="button" class="btn btn-secondary btn-sm" onclick="switchView(\'local\')">Kelola Lokal ›</button>' +
+            '</div>';
+
+            tabPill.className = "pill ok";
+            tabPill.textContent = "● Terpasang (Siap Offline)";
+            tabCache.innerHTML = "<strong>Status:</strong> Terpasang di Cache HP<br><strong>Model:</strong> " + escHtml(appPrefs.whisperModel) + "<br><strong>Cache:</strong> ~" + whisperState.cacheSizeMB + " MB • ONNX WASM 1-Thread (q8)";
+            if (btnInstall) btnInstall.textContent = "↻ Muat / Perbarui Model (" + sizeLbl + ")";
+        } else {
+            homeCard.classList.remove("installed");
+            homePill.className = "pill warn";
+            homePill.textContent = "Belum Terpasang";
+            homeDesc.innerHTML = "100% tanpa server Gemini &amp; tanpa API Key. Install Whisper sekali saja untuk transkripsi audio offline, atau langsung rekam dengan <strong>Live Caption</strong>.";
+            homeActions.innerHTML = '<button type="button" class="btn btn-primary btn-lg" style="width:100%;" onclick="installWhisperModel()">⬇ Install Mesin Whisper di HP (' + sizeLbl + ')</button>';
+
+            tabPill.className = "pill warn";
+            tabPill.textContent = "Belum Terpasang di HP";
+            tabCache.innerHTML = "<strong>Status:</strong> Belum ada file model Whisper di cache HP.<br>Ketuk tombol di bawah untuk mengunduh <strong>" + escHtml(appPrefs.whisperModel) + " (" + sizeLbl + ")</strong> satu kali saja.";
+            if (btnInstall) btnInstall.textContent = "⬇ Install Mesin Whisper di HP (" + sizeLbl + ")";
+        }
+    }
+
+    window.onWhisperPreferenceChange = function () {
+        appPrefs.whisperModel = document.getElementById("whisper-model-select").value;
+        appPrefs.whisperLang = document.getElementById("whisper-lang-select").value;
+        safeLocalStorage.set(LS_KEYS.PREFS, JSON.stringify(appPrefs));
+        checkWhisperInstalledOnDevice();
+    };
+
+    function createWhisperWorker() {
+        const workerCode = `
+            import { pipeline, env } from '${TRANSFORMERS_CDN}';
+            env.allowLocalModels = false;
+            env.useBrowserCache = ('caches' in self);
+            if (env.backends && env.backends.onnx && env.backends.onnx.wasm) {
+                env.backends.onnx.wasm.numThreads = 1;
+            }
+            let transcriber = null;
+            let loadedModel = null;
+
+            self.onmessage = async (e) => {
+                const { id, type, modelId, audioData, language } = e.data;
+                try {
+                    if (type === 'load') {
+                        if (!transcriber || loadedModel !== modelId) {
+                            const progress_callback = (p) => self.postMessage({ id, type: 'progress', data: p });
+                            try {
+                                transcriber = await pipeline('automatic-speech-recognition', modelId, { dtype: 'q8', device: 'wasm', progress_callback });
+                            } catch (errQ8) {
+                                transcriber = await pipeline('automatic-speech-recognition', modelId, { device: 'wasm', progress_callback });
+                            }
+                            loadedModel = modelId;
+                        }
+                        self.postMessage({ id, type: 'loaded', modelId: loadedModel });
+                    } else if (type === 'transcribe') {
+                        if (!transcriber) throw new Error('Pipeline Whisper belum dimuat.');
+                        const opts = { task: 'transcribe' };
+                        if (language && language !== 'auto') opts.language = language;
+                        const out = await transcriber(audioData, opts);
+                        self.postMessage({ id, type: 'result', text: (out && out.text) ? out.text : '' });
+                    }
+                } catch (err) {
+                    self.postMessage({ id, type: 'error', error: err ? (err.message || String(err)) : 'Whisper Worker Error' });
+                }
+            };
+        `;
+        const blob = new Blob([workerCode], { type: "text/javascript" });
+        const url = URL.createObjectURL(blob);
+        const w = new Worker(url, { type: "module" });
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        return w;
+    }
+
+    function sendWorkerRequest(payload, onProgress) {
+        return new Promise((resolve, reject) => {
+            const reqId = "w_" + Date.now() + "_" + Math.random().toString(36).slice(2);
+            const onMsg = (e) => {
+                const msg = e.data || {};
+                if (msg.id !== reqId) return;
+                if (msg.type === "progress") {
+                    if (onProgress) onProgress(msg.data);
+                } else if (msg.type === "loaded" || msg.type === "result") {
+                    whisperState.worker.removeEventListener("message", onMsg);
+                    whisperState.worker.removeEventListener("error", onErr);
+                    resolve(msg);
+                } else if (msg.type === "error") {
+                    whisperState.worker.removeEventListener("message", onMsg);
+                    whisperState.worker.removeEventListener("error", onErr);
+                    reject(new Error(msg.error));
+                }
+            };
+            const onErr = (err) => {
+                whisperState.worker.removeEventListener("message", onMsg);
+                whisperState.worker.removeEventListener("error", onErr);
+                reject(new Error(err.message || "Module Worker diblokir browser."));
+            };
+            whisperState.worker.addEventListener("message", onMsg);
+            whisperState.worker.addEventListener("error", onErr);
+            whisperState.worker.postMessage(Object.assign({ id: reqId }, payload));
+        });
+    }
+
+    async function ensureWhisperLoaded(onProgress) {
+        const modelId = appPrefs.whisperModel;
+        if (whisperState.loadedModelId === modelId && (whisperState.useWorker ? whisperState.worker : whisperState.mainPipeline)) {
+            return true;
+        }
+        const handleProg = (p) => {
+            if (!p) return;
+            const file = p.file || "model";
+            const pct = typeof p.progress === "number" ? p.progress : (p.total ? (p.loaded / p.total) * 100 : 10);
+            const loadedMB = p.loaded ? p.loaded / (1024 * 1024) : 0;
+            const totalMB = p.total ? p.total / (1024 * 1024) : 0;
+            if (onProgress) onProgress(file, pct, loadedMB, totalMB);
+        };
+
+        if (!isContentUri && typeof Worker !== "undefined") {
+            try {
+                if (!whisperState.worker) whisperState.worker = createWhisperWorker();
+                await sendWorkerRequest({ type: "load", modelId }, handleProg);
+                whisperState.useWorker = true;
+                whisperState.loadedModelId = modelId;
+                return true;
+            } catch (e) {
+                if (whisperState.worker) { try { whisperState.worker.terminate(); } catch (err) {} whisperState.worker = null; }
+                whisperState.useWorker = false;
+            }
+        }
+
+        const transformers = await import(TRANSFORMERS_CDN);
+        transformers.env.allowLocalModels = false;
+        transformers.env.useBrowserCache = ("caches" in window);
+        if (transformers.env.backends && transformers.env.backends.onnx && transformers.env.backends.onnx.wasm) {
+            transformers.env.backends.onnx.wasm.numThreads = 1;
+        }
+        try {
+            whisperState.mainPipeline = await transformers.pipeline("automatic-speech-recognition", modelId, { dtype: "q8", device: "wasm", progress_callback: handleProg });
+        } catch (errQ8) {
+            whisperState.mainPipeline = await transformers.pipeline("automatic-speech-recognition", modelId, { device: "wasm", progress_callback: handleProg });
+        }
+        whisperState.useWorker = false;
+        whisperState.loadedModelId = modelId;
+        return true;
+    }
+
+    async function runWhisperChunkInference(float32Chunk) {
+        if (whisperState.useWorker && whisperState.worker) {
+            const res = await sendWorkerRequest({ type: "transcribe", audioData: float32Chunk, language: appPrefs.whisperLang });
+            return res.text || "";
+        }
+        if (!whisperState.mainPipeline) throw new Error("Mesin Whisper belum dimuat.");
+        const opts = { task: "transcribe" };
+        if (appPrefs.whisperLang && appPrefs.whisperLang !== "auto") opts.language = appPrefs.whisperLang;
+        const out = await whisperState.mainPipeline(float32Chunk, opts);
+        return (out && out.text) ? out.text : "";
+    }
+
+    window.installWhisperModel = async function () {
+        if (whisperState.installing) return;
+        whisperState.installing = true;
+        renderWhisperUI();
+        setActiveProcess("Menginstal Mesin Whisper...", "Menyiapkan cache lokal...", 5, null);
+
+        try {
+            await ensureWhisperLoaded((file, pct, loadedMB, totalMB) => updateWhisperProgressUI(file, pct, loadedMB, totalMB));
+            safeLocalStorage.set("notula_whisper_ok_" + appPrefs.whisperModel, "1");
+            whisperState.installed = true;
+            await checkWhisperInstalledOnDevice();
+            showToast("Mesin Whisper berhasil terpasang & siap offline!", "success");
+            const diag = document.getElementById("whisper-diag-box");
+            if (diag) {
+                diag.className = "diag-box show ok";
+                diag.textContent = "✅ " + appPrefs.whisperModel + " terpasang (" + (whisperState.useWorker ? "Web Worker" : "Main Thread") + ", ONNX 1-Thread q8).";
+            }
+        } catch (err) {
+            showToast("Gagal instal Whisper: " + err.message, "error");
+            const diag = document.getElementById("whisper-diag-box");
+            if (diag) {
+                diag.className = "diag-box show err";
+                diag.textContent = "❌ Gagal instalasi: " + err.message + ". Anda tetap bisa memakai Live Caption atau Tempel Transkrip Manual 100% lokal.";
+            }
+        } finally {
+            whisperState.installing = false;
+            hideWhisperProgressUI();
+            clearActiveProcess();
+            renderWhisperUI();
+        }
+    };
+
+    window.testWhisperEngine = async function () {
+        const diag = document.getElementById("whisper-diag-box");
+        setActiveProcess("Menguji Mesin Whisper...", "Tes inferensi lokal 1 detik...", 40, null);
+        try {
+            const t0 = performance.now();
+            await ensureWhisperLoaded((file, pct, loadedMB, totalMB) => updateWhisperProgressUI(file, pct, loadedMB, totalMB));
+            await runWhisperChunkInference(new Float32Array(16000));
+            const ms = Math.round(performance.now() - t0);
+            safeLocalStorage.set("notula_whisper_ok_" + appPrefs.whisperModel, "1");
+            await checkWhisperInstalledOnDevice();
+            diag.className = "diag-box show ok";
+            diag.textContent = "✅ Mesin Whisper sehat & siap pakai! (" + appPrefs.whisperModel + ", " + ms + " ms).";
+            showToast("Uji Mesin Whisper berhasil (" + ms + " ms)!", "success");
+        } catch (err) {
+            diag.className = "diag-box show err";
+            diag.textContent = "❌ Uji gagal: " + err.message;
+        } finally {
+            hideWhisperProgressUI();
+            clearActiveProcess();
+        }
+    };
+
+    window.askClearWhisperCache = function () {
+        document.getElementById("confirm-title").textContent = "Hapus Cache Model Whisper?";
+        document.getElementById("confirm-msg").textContent = "File model Whisper di cache HP akan dihapus. Catatan di Local Storage tetap aman.";
+        document.getElementById("confirm-ok-btn").onclick = async () => {
+            closeOverlay("modal-confirm");
+            try { if ("caches" in window) await caches.delete("transformers-cache"); } catch (e) {}
+            safeLocalStorage.remove("notula_whisper_ok_Xenova/whisper-tiny");
+            safeLocalStorage.remove("notula_whisper_ok_Xenova/whisper-base");
+            if (whisperState.worker) { try { whisperState.worker.terminate(); } catch (e) {} whisperState.worker = null; }
+            whisperState.mainPipeline = null;
+            whisperState.loadedModelId = null;
+            whisperState.installed = false;
+            whisperState.cacheSizeMB = 0;
+            renderWhisperUI();
+            showToast("Cache model Whisper dihapus.", "info");
+        };
+        openOverlay("modal-confirm");
+    };
+
+    // ==================== 6. AUDIO DECODER 16KHZ MONO (ANTI-OOM) ====================
+    async function decodeAudioTo16kMonoFloat32(blob) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) throw new Error("AudioContext tidak didukung browser ini.");
+        let audioCtx = null;
+        try {
+            try { audioCtx = new AudioCtx({ sampleRate: 16000 }); } catch (e) { audioCtx = new AudioCtx(); }
+            const arrayBuf = await blob.arrayBuffer();
+            let decoded = await audioCtx.decodeAudioData(arrayBuf);
+            const durationSec = decoded.duration || 0;
+
+            let mono;
+            if (decoded.numberOfChannels > 1) {
+                const len = decoded.length;
+                const ch0 = decoded.getChannelData(0);
+                const ch1 = decoded.getChannelData(1);
+                mono = new Float32Array(len);
+                for (let i = 0; i < len; i++) mono[i] = (ch0[i] + ch1[i]) * 0.5;
+            } else {
+                mono = new Float32Array(decoded.getChannelData(0));
+            }
+            const origRate = decoded.sampleRate || 16000;
+            decoded = null;
+
+            if (origRate !== 16000) {
+                const ratio = origRate / 16000;
+                const newLen = Math.max(1, Math.floor(mono.length / ratio));
+                const resampled = new Float32Array(newLen);
+                for (let i = 0; i < newLen; i++) resampled[i] = mono[Math.min(mono.length - 1, Math.floor(i * ratio))];
+                mono = resampled;
+            }
+            return { samples: mono, durationSec };
+        } finally {
+            if (audioCtx) { try { await audioCtx.close(); } catch (e) {} }
+        }
+    }
+
+    // ==================== 7. 100% LOCAL NLP SUMMARY, MOM EXTRACTOR & LOCAL Q&A (< 50ms) ====================
+    const KNOWN_PICS = [
+        "Hendri", "Richy", "Eka Santika", "Laurencia", "Paramita", "Julian",
+        "Kadek", "Ari Sonhara", "Ihwan", "Priskila", "Peter Shang", "Jannliu", "BTID", "LUBAN"
+    ];
+
+    function extractPICFromSentence(sentence, attendeesRaw) {
+        const extraNames = parseAttendeesList(attendeesRaw || "").map((a) => a.name).filter((n) => n.length > 2);
+        const pool = [...new Set([...extraNames, ...KNOWN_PICS])];
+        const found = [];
+        const low = sentence.toLowerCase();
+        for (const name of pool) {
+            if (low.includes(name.toLowerCase()) && !found.includes(name)) {
+                found.push(name);
+                if (found.length >= 2) break;
+            }
+        }
+        if (found.length) return found.join(" / ");
+        const pat = sentence.match(/(?:PIC|oleh|Pak|Bu|Bapak|Ibu|Mas|Mba|Tim)\s+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)/);
+        return pat ? pat[1] : "-";
+    }
+
+    function extractDueDateFromSentence(sentence) {
+        const re = /(\b\d{1,2}\s+(?:jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)[a-z]*(?:\s+\d{4})?\b|\bW[1-4]\b|\b(?:senin|selasa|rabu|kamis|jumat|sabtu|minggu|besok|minggu depan|bulan depan)\b)/i;
+        const m = sentence.match(re);
+        return m ? m[1] : "-";
+    }
+
+    function buildSmartLocalSummaryAndMoM(transcriptText, attendeesRaw) {
+        const rawLines = String(transcriptText || "").split(/\n+/).map((l) => l.trim()).filter(Boolean);
+        const cleanSentences = [];
+        rawLines.forEach((line) => {
+            const stripped = line.replace(/^\[\d{1,2}:\d{2}\]\s*(?:[^:]{1,35}:\s*)?/, "").trim();
+            if (!stripped) return;
+            stripped.split(/(?<=[.!?])\s+/).forEach((s) => {
+                const t = s.trim();
+                if (t.length > 6) cleanSentences.push(t);
+            });
+        });
+
+        const decisionRe = /(disepakati|diputuskan|sepakat|setuju|final|disetujui|keputusan|approved|confirmed|agreed|decided)/i;
+        const actionRe = /(akan|harus|tolong|mohon|target|deadline|maksimal|kirim|buat|cek|koordinasi|follow[\s-]?up|review|selesai|perbaiki|siapkan|jadwal|approval|delivery|inspeksi)/i;
+        const issueRe = /(kendala|masalah|hambatan|menunggu|belum|issue|problem|pending|risiko|revisi)/i;
+
+        const keyDecisions = [];
+        const actionItems = [];
+        const openIssues = [];
+        const mainTopics = [];
+
+        cleanSentences.forEach((s) => {
+            if (decisionRe.test(s) && keyDecisions.length < 5) keyDecisions.push(s);
+            if (issueRe.test(s) && openIssues.length < 4) openIssues.push(s);
+            if (actionRe.test(s) && actionItems.length < 10) {
+                actionItems.push({
+                    task: s,
+                    pic: extractPICFromSentence(s, attendeesRaw),
+                    deadline: extractDueDateFromSentence(s),
+                    done: false
+                });
+            }
+            if (mainTopics.length < 5) mainTopics.push(s);
+        });
+
+        if (actionItems.length === 0 && cleanSentences.length > 0) {
+            cleanSentences.slice(0, 6).forEach((s) => {
+                actionItems.push({
+                    task: s,
+                    pic: extractPICFromSentence(s, attendeesRaw),
+                    deadline: extractDueDateFromSentence(s),
+                    done: false
+                });
+            });
+        }
+
+        const executiveSummary = cleanSentences.slice(0, 3).join(" ") || "Transkrip rapat berhasil disimpan di Local Storage.";
+        const momRows = actionItems.map((a, idx) => ({
+            no: idx + 1,
+            matter: a.task,
+            pic: a.pic || "-",
+            due: a.deadline || "-"
+        }));
+
+        return {
+            summary: { executiveSummary, mainTopics, keyDecisions, actionItems, openIssues },
+            momRows
+        };
+    }
+
+    function applyLocalSummaryAndMoMToNote(note) {
+        if (!note.momMeta) {
+            note.momMeta = {
+                project: (appPrefs.defaultProject || note.title || "NOTULA RAPAT").toUpperCase(),
+                subtitle: "MOM Weekly Coordination Meeting",
+                date: new Date(note.createdAt || Date.now()).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
+                time: "15:00 – 16:30 WITA",
+                location: "Site Office BTID Meeting Room A",
+                attendees: ""
+            };
+        }
+        const res = buildSmartLocalSummaryAndMoM(note.transcript, note.momMeta.attendees);
+        note.summary = res.summary;
+        note.momHtml = buildStandardMoMHtml(note.momMeta, res.momRows);
+    }
+
+    // ==================== 8. FULL LOCAL WHISPER -> CHECKPOINT -> MOM A4 PIPELINE ====================
+    function createEmptyNoteObject(id, title, category, durationSec) {
+        return {
+            id,
+            title: title || "Catatan Rapat",
+            category: category || "Rapat",
+            createdAt: Date.now(),
+            audioDuration: durationSec || 0,
+            transcript: "",
+            summary: null,
+            momMeta: null,
+            momHtml: "",
+            chatHistory: [],
+            engineUsed: "100% Lokal"
+        };
+    }
+
+    async function runLocalTranscriptionPipeline(noteId, audioBlob, fallbackLiveText) {
+        const note = allNotes.find((n) => n.id === noteId);
+        if (!note) return;
+
+        const abortCtrl = new AbortController();
+        setActiveProcess("Memproses 100% Lokal...", "Disimpan ke Local Storage", 5, abortCtrl);
+
+        try {
+            if (audioBlob) {
+                let whisperReady = false;
+                try {
+                    if (!whisperState.installed || whisperState.loadedModelId !== appPrefs.whisperModel) {
+                        whisperState.installing = true;
+                        renderWhisperUI();
+                        setActiveProcess("Menyiapkan Mesin Whisper...", "Mengunduh model " + appPrefs.whisperModel + "...", 10, abortCtrl);
+                        await ensureWhisperLoaded((file, pct, loadedMB, totalMB) => updateWhisperProgressUI(file, pct, loadedMB, totalMB));
+                        safeLocalStorage.set("notula_whisper_ok_" + appPrefs.whisperModel, "1");
+                        whisperState.installed = true;
+                        whisperState.installing = false;
+                        hideWhisperProgressUI();
+                        await checkWhisperInstalledOnDevice();
+                    }
+                    whisperReady = true;
+                } catch (wErr) {
+                    whisperState.installing = false;
+                    hideWhisperProgressUI();
+                    showToast("Whisper belum tersedia (" + wErr.message + "). Menggunakan fallback lokal.", "warning");
+                }
+
+                if (whisperReady) {
+                    if (abortCtrl.signal.aborted) { const ae = new Error("Dibatalkan"); ae.name = "AbortError"; throw ae; }
+                    setActiveProcess("Mendekode Audio 16kHz Mono...", "Disimpan ke Local Storage", 20, abortCtrl);
+                    const decoded = await decodeAudioTo16kMonoFloat32(audioBlob);
+                    if (decoded.durationSec > 0 && !note.audioDuration) note.audioDuration = Math.round(decoded.durationSec);
+
+                    const CHUNK_SAMPLES = 16000 * 28;
+                    const totalSamples = decoded.samples.length;
+                    const totalSegs = Math.max(1, Math.ceil(totalSamples / CHUNK_SAMPLES));
+                    const lines = [];
+
+                    for (let i = 0; i < totalSegs; i++) {
+                        if (abortCtrl.signal.aborted) { const ae = new Error("Dibatalkan"); ae.name = "AbortError"; throw ae; }
+                        const start = i * CHUNK_SAMPLES;
+                        const end = Math.min(totalSamples, start + CHUNK_SAMPLES);
+                        const chunk = decoded.samples.subarray(start, end);
+                        const offsetStr = fmtTime(i * 28);
+                        const pct = Math.min(85, 22 + Math.round(((i + 1) / totalSegs) * 63));
+
+                        setActiveProcess(
+                            "Whisper Lokal: Segmen " + (i + 1) + "/" + totalSegs,
+                            "Disimpan ke Local Storage • " + offsetStr,
+                            pct,
+                            abortCtrl
+                        );
+
+                        const text = (await runWhisperChunkInference(chunk)).trim();
+                        if (text) lines.push("[" + offsetStr + "] Pembicara 1: " + text);
+
+                        saveCheckpoint({
+                            noteId: note.id,
+                            title: note.title,
+                            category: note.category,
+                            audioDuration: note.audioDuration,
+                            completedSegs: i + 1,
+                            totalSegs,
+                            transcript: lines.join("\n")
+                        });
+
+                        if (i < totalSegs - 1) await new Promise((r) => setTimeout(r, 60));
+                    }
+
+                    note.transcript = lines.length ? lines.join("\n") : (fallbackLiveText || "[00:00] Pembicara 1: (Tidak ada suara terdeteksi).");
+                    note.engineUsed = "Whisper Lokal";
+                } else {
+                    note.transcript = fallbackLiveText || "[00:00] Pembicara 1: (Audio diimpor tanpa Whisper — silakan edit transkrip manual).";
+                    note.engineUsed = fallbackLiveText ? "Live Caption Lokal" : "Manual Lokal";
+                }
+            }
+
+            setActiveProcess("Membuat Ringkasan & MoM A4...", "Disimpan ke Local Storage", 95, abortCtrl);
+            applyLocalSummaryAndMoMToNote(note);
+            persistNotes();
+            clearCheckpoint();
+            renderNotesList();
+            openDetailNote(note.id);
+            showToast("Selesai! Disimpan 100% di Local Storage.", "success");
+        } catch (err) {
+            if (err && err.name !== "AbortError") {
+                showToast("Proses terhenti: " + err.message, "error");
+            }
+        } finally {
+            whisperState.installing = false;
+            hideWhisperProgressUI();
+            clearActiveProcess();
+            renderWhisperUI();
+            renderCheckpointCard();
+        }
+    }
+
+    // ==================== 9. RECORDING STUDIO (32 KBPS + LIVE CAPTION) ====================
+    function drawWaveform() {
+        const canvas = document.getElementById("rec-wave-canvas");
+        if (!canvas || !recAnalyser) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const cssW = canvas.clientWidth || 340;
+        const cssH = 60;
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
+        const ctx = canvas.getContext("2d");
+        ctx.scale(dpr, dpr);
+        const bufLen = recAnalyser.frequencyBinCount;
+        const dataArr = new Uint8Array(bufLen);
+
+        const renderFrame = () => {
+            if (!recAnalyser) return;
+            recWaveRaf = requestAnimationFrame(renderFrame);
+            recAnalyser.getByteTimeDomainData(dataArr);
+            ctx.fillStyle = "#F1F5F9";
+            ctx.fillRect(0, 0, cssW, cssH);
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = recIsPaused ? "#94A3B8" : "#01875F";
+            ctx.beginPath();
+            const sliceW = cssW / bufLen;
+            let x = 0;
+            for (let i = 0; i < bufLen; i++) {
+                const y = ((dataArr[i] / 128.0) * cssH) / 2;
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                x += sliceW;
+            }
+            ctx.lineTo(cssW, cssH / 2);
+            ctx.stroke();
+        };
+        renderFrame();
+    }
+
+    window.openRecordStudio = async function () {
+        closeOverlay("sheet-new-note");
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showToast("Mikrofon tidak tersedia. Gunakan Impor Audio atau Tempel Transkrip.", "error");
+            return;
+        }
+        try {
+            recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const mimeCandidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
+            let chosenMime = "";
+            if (window.MediaRecorder && MediaRecorder.isTypeSupported) {
+                chosenMime = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || "";
+            }
+            const recOpts = { audioBitsPerSecond: 32000 };
+            if (chosenMime) recOpts.mimeType = chosenMime;
+            try { mediaRecorder = new MediaRecorder(recStream, recOpts); }
+            catch (e) { mediaRecorder = chosenMime ? new MediaRecorder(recStream, { mimeType: chosenMime }) : new MediaRecorder(recStream); }
+
+            recChunks = [];
+            recLiveTranscript = "";
+            recIsPaused = false;
+            recPausedMs = 0;
+            recStartTime = Date.now();
+
+            mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recChunks.push(e.data); };
+            mediaRecorder.start(2000);
+            openOverlay("modal-record");
+
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                recAudioCtx = new AudioCtx();
+                const src = recAudioCtx.createMediaStreamSource(recStream);
+                recAnalyser = recAudioCtx.createAnalyser();
+                recAnalyser.fftSize = 128;
+                src.connect(recAnalyser);
+                drawWaveform();
+            } catch (e) {}
+
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (SpeechRec) {
+                try {
+                    speechRec = new SpeechRec();
+                    speechRec.lang = appPrefs.whisperLang === "english" ? "en-US" : "id-ID";
+                    speechRec.continuous = true;
+                    speechRec.interimResults = true;
+                    speechRec.onresult = (ev) => {
+                        let interim = "";
+                        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+                            const txt = ev.results[i][0].transcript;
+                            if (ev.results[i].isFinal) {
+                                const elapsed = Math.floor((Date.now() - recStartTime - recPausedMs) / 1000);
+                                recLiveTranscript += "[" + fmtTime(elapsed) + "] Pembicara 1: " + txt.trim() + "\n";
+                                saveCheckpoint({
+                                    title: "Rekaman Live " + new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
+                                    category: "Memo Suara",
+                                    completedSegs: 1,
+                                    totalSegs: 1,
+                                    transcript: recLiveTranscript.trim()
+                                });
+                            } else {
+                                interim += txt;
+                            }
+                        }
+                        const box = document.getElementById("rec-live-caption");
+                        box.textContent = (recLiveTranscript + interim).trim() || "Mendengarkan...";
+                        box.scrollTop = box.scrollHeight;
+                    };
+                    speechRec.start();
+                } catch (e) {}
+            } else {
+                document.getElementById("rec-live-caption").textContent = "Live Caption tidak didukung browser ini (audio tetap direkam untuk Whisper Lokal).";
+            }
+
+            document.getElementById("rec-timer").textContent = "00:00";
+            document.getElementById("btn-rec-pause").textContent = "⏸ Jeda";
+            recTimerInterval = setInterval(() => {
+                if (recIsPaused) return;
+                document.getElementById("rec-timer").textContent = fmtTime(Math.floor((Date.now() - recStartTime - recPausedMs) / 1000));
+            }, 500);
+        } catch (e) {
+            showToast("Izin mikrofon ditolak atau tidak tersedia.", "error");
+        }
+    };
+
+    function cleanupRecordingResources() {
+        if (recTimerInterval) { clearInterval(recTimerInterval); recTimerInterval = null; }
+        if (recWaveRaf) { cancelAnimationFrame(recWaveRaf); recWaveRaf = null; }
+        recAnalyser = null;
+        if (speechRec) { try { speechRec.stop(); } catch (e) {} speechRec = null; }
+        if (recAudioCtx) { try { recAudioCtx.close(); } catch (e) {} recAudioCtx = null; }
+        if (recStream) { recStream.getTracks().forEach((t) => t.stop()); recStream = null; }
+    }
+
+    window.togglePauseRecording = function () {
+        if (!mediaRecorder) return;
+        const btn = document.getElementById("btn-rec-pause");
+        if (!recIsPaused) {
+            recIsPaused = true;
+            recPauseStart = Date.now();
+            try { mediaRecorder.pause(); } catch (e) {}
+            btn.textContent = "▶ Lanjut";
+        } else {
+            recIsPaused = false;
+            recPausedMs += (Date.now() - recPauseStart);
+            try { mediaRecorder.resume(); } catch (e) {}
+            btn.textContent = "⏸ Jeda";
+        }
+    };
+
+    window.cancelRecording = function () {
+        if (mediaRecorder && mediaRecorder.state !== "inactive") {
+            mediaRecorder.onstop = null;
+            try { mediaRecorder.stop(); } catch (e) {}
+        }
+        recChunks = [];
+        cleanupRecordingResources();
+        closeOverlay("modal-record");
+        renderCheckpointCard();
+    };
+
+    window.stopAndProcessRecording = function (useLiveOnly) {
+        if (!mediaRecorder) return;
+        const durationSec = Math.max(1, Math.floor((Date.now() - recStartTime - recPausedMs) / 1000));
+        mediaRecorder.onstop = async () => {
+            const mime = (mediaRecorder.mimeType || "audio/webm").split(";")[0];
+            let blob = new Blob(recChunks, { type: mime });
+            recChunks = [];
+            cleanupRecordingResources();
+            closeOverlay("modal-record");
+
+            const noteId = "note_" + Date.now();
+            const title = "Rekaman Rapat " + new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+            const note = createEmptyNoteObject(noteId, title, "Memo Suara", durationSec);
+            note.transcript = recLiveTranscript.trim();
+            note.engineUsed = useLiveOnly ? "Live Caption Lokal" : "Whisper Lokal";
+            allNotes.unshift(note);
+            persistNotes();
+            renderNotesList();
+
+            await runLocalTranscriptionPipeline(noteId, useLiveOnly ? null : blob, recLiveTranscript.trim());
+            blob = null;
+        };
+        try { mediaRecorder.stop(); } catch (e) { cleanupRecordingResources(); closeOverlay("modal-record"); }
+    };
+
+    window.triggerAudioImport = function () {
+        closeOverlay("sheet-new-note");
+        const inp = document.getElementById("audio-file-input");
+        inp.value = "";
+        inp.click();
+    };
+
+    window.handleAudioFileImport = async function (event) {
+        let file = event.target.files && event.target.files[0];
+        if (!file) return;
+        const noteId = "note_" + Date.now();
+        const title = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ") || "Audio Impor";
+        const note = createEmptyNoteObject(noteId, title, "Rapat", 0);
+        note.engineUsed = "Whisper Lokal";
+        allNotes.unshift(note);
+        persistNotes();
+        renderNotesList();
+
+        await runLocalTranscriptionPipeline(noteId, file, "");
+        file = null;
+    };
+
+    window.openManualNoteModal = function () {
+        closeOverlay("sheet-new-note");
+        document.getElementById("manual-title").value = "";
+        document.getElementById("manual-text").value = "";
+        openOverlay("modal-manual");
+    };
+
+    window.submitManualNote = function () {
+        const title = (document.getElementById("manual-title").value || "").trim() || "Catatan Rapat Manual";
+        const cat = document.getElementById("manual-cat").value || "Rapat";
+        const text = (document.getElementById("manual-text").value || "").trim();
+        if (!text) { showToast("Silakan tempel isi transkrip terlebih dahulu.", "warning"); return; }
+
+        closeOverlay("modal-manual");
+        const noteId = "note_" + Date.now();
+        const note = createEmptyNoteObject(noteId, title, cat, 0);
+        note.transcript = text;
+        note.engineUsed = "Manual Lokal";
+        applyLocalSummaryAndMoMToNote(note);
+        allNotes.unshift(note);
+        persistNotes();
+        renderNotesList();
+        openDetailNote(noteId);
+        showToast("Ringkasan & MoM A4 dibuat instan di Local Storage!", "success");
+    };
+
+    // ==================== 10. HOME LIST ====================
+    window.setCategoryFilter = function (cat) {
+        currentCategory = cat;
+        document.querySelectorAll("#cat-filter-row .cat-pill").forEach((b) => {
+            b.classList.toggle("active", b.dataset.cat === cat);
+        });
+        renderNotesList();
+    };
+
+    window.renderNotesList = function () {
+        const box = document.getElementById("notes-list-container");
+        const q = (document.getElementById("home-search-input").value || "").trim().toLowerCase();
+        const filtered = allNotes.filter((n) => {
+            if (currentCategory !== "Semua" && n.category !== currentCategory) return false;
+            if (!q) return true;
+            return (n.title || "").toLowerCase().includes(q) ||
+                (n.transcript || "").toLowerCase().includes(q) ||
+                ((n.summary && n.summary.executiveSummary) || "").toLowerCase().includes(q);
+        });
+
+        if (!filtered.length) {
+            box.innerHTML = '<div class="card" style="text-align:center;padding:28px 16px;color:var(--text-muted);">Belum ada catatan ditemukan.<br>Ketuk tombol <strong>+</strong> di bawah untuk memulai.</div>';
+            return;
+        }
+
+        box.innerHTML = filtered.map((n) => {
+            const preview = (n.summary && n.summary.executiveSummary) || n.transcript || "Ketuk untuk membuka Format MoM A4.";
+            const engBadge = n.engineUsed ? '<span class="badge-local">💾 ' + escHtml(n.engineUsed) + '</span>' : "";
+            const durText = n.audioDuration ? (" • " + fmtTime(n.audioDuration)) : "";
+            return '<div class="note-card" onclick="openDetailNote(\'' + n.id + '\')">' +
+                '<div class="note-top">' +
+                    '<div class="note-badges"><span class="badge-cat">' + escHtml(n.category || "Rapat") + '</span>' + engBadge + '</div>' +
+                    '<button type="button" class="note-del-btn" title="Hapus" onclick="event.stopPropagation(); askDeleteNote(\'' + n.id + '\')">🗑</button>' +
+                '</div>' +
+                '<div class="note-title">' + escHtml(n.title) + '</div>' +
+                '<div class="note-preview">' + escHtml(preview) + '</div>' +
+                '<div class="note-foot"><span>' + fmtDateShort(n.createdAt) + durText + '</span><span>Buka MoM ›</span></div>' +
+            '</div>';
+        }).join("");
+    };
+
+    window.askDeleteNote = function (id) {
+        const n = allNotes.find((x) => x.id === id);
+        if (!n) return;
+        document.getElementById("confirm-title").textContent = "Hapus Catatan?";
+        document.getElementById("confirm-msg").textContent = 'Catatan "' + n.title + '" akan dihapus permanen dari Local Storage.';
+        document.getElementById("confirm-ok-btn").onclick = () => {
+            closeOverlay("modal-confirm");
+            allNotes = allNotes.filter((x) => x.id !== id);
+            persistNotes();
+            renderNotesList();
+            showToast("Catatan dihapus dari Local Storage.", "info");
+        };
+        openOverlay("modal-confirm");
+    };
+
+    // ==================== 11. DETAIL VIEW (4 TABS, FORMAT MOM DEFAULT) ====================
+    function getCurrentNote() { return allNotes.find((n) => n.id === currentNoteId) || null; }
+
+    window.openDetailNote = function (id) {
+        currentNoteId = id;
+        const n = getCurrentNote();
+        if (!n) return;
+        document.getElementById("detail-title-input").value = n.title || "";
+        document.getElementById("detail-meta-sub").textContent = (n.category || "Rapat") + " • " + fmtDateShort(n.createdAt);
+        switchView("detail");
+        switchDetailTab("mom"); // Default active tab: Format MoM
+    };
+
+    window.updateCurrentNoteTitle = function () {
+        const n = getCurrentNote();
+        if (!n) return;
+        n.title = (document.getElementById("detail-title-input").value || "").trim() || "Tanpa Judul";
+        persistNotes();
+        renderNotesList();
+    };
+
+    window.switchDetailTab = function (tab) {
+        currentDetailTab = tab;
+        document.querySelectorAll(".seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+        document.querySelectorAll(".detail-tab-pane").forEach((p) => p.classList.remove("active"));
+        const pane = document.getElementById("pane-" + tab);
+        if (pane) pane.classList.add("active");
+
+        if (tab === "mom") renderMoMPane();
+        if (tab === "summary") renderSummaryPane();
+        if (tab === "transcript") renderTranscriptPane();
+        if (tab === "ask") renderAskPane();
+    };
+
+    // ==================== 12. SUMMARY & TRANSCRIPT PANES ====================
+    function renderSummaryPane() {
+        const n = getCurrentNote();
+        const box = document.getElementById("summary-content-box");
+        if (!n) return;
+        const s = n.summary || buildSmartLocalSummaryAndMoM(n.transcript, n.momMeta && n.momMeta.attendees).summary;
+        let html = '<div class="card"><div class="sum-section-title">✨ Ringkasan Eksekutif (Lokal)</div><div style="font-size:13.5px;">' + escHtml(s.executiveSummary || "-") + '</div></div>';
+
+        if (s.mainTopics && s.mainTopics.length) {
+            html += '<div class="card"><div class="sum-section-title">📌 Poin Utama Pembahasan</div><ul class="sum-list">' +
+                s.mainTopics.map((t) => '<li>' + escHtml(t) + '</li>').join("") + '</ul></div>';
+        }
+        if (s.keyDecisions && s.keyDecisions.length) {
+            html += '<div class="card"><div class="sum-section-title">✅ Keputusan Rapat</div><ul class="sum-list">' +
+                s.keyDecisions.map((d) => '<li>' + escHtml(d) + '</li>').join("") + '</ul></div>';
+        }
+        html += '<div class="card"><div class="sum-section-title">📋 Action Items</div>';
+        if (s.actionItems && s.actionItems.length) {
+            html += s.actionItems.map((a, idx) =>
+                '<div class="action-item-row ' + (a.done ? 'done' : '') + '">' +
+                    '<input type="checkbox" ' + (a.done ? 'checked' : '') + ' onchange="toggleActionItem(' + idx + ')">' +
+                    '<div style="flex:1;min-width:0;">' +
+                        '<div class="ai-task" style="font-weight:700;font-size:13px;">' + escHtml(a.task) + '</div>' +
+                        '<div style="font-size:11.5px;color:var(--text-muted);">PIC: ' + escHtml(a.pic || "-") + ' • Due: ' + escHtml(a.deadline || "-") + '</div>' +
+                    '</div>' +
+                '</div>'
+            ).join("");
+        } else {
+            html += '<div style="font-size:12.5px;color:var(--text-muted);">Belum ada action item.</div>';
+        }
+        html += '</div>';
+
+        if (s.openIssues && s.openIssues.length) {
+            html += '<div class="card"><div class="sum-section-title">⚠️ Isu Terbuka</div><ul class="sum-list">' +
+                s.openIssues.map((o) => '<li>' + escHtml(o) + '</li>').join("") + '</ul></div>';
+        }
+        box.innerHTML = html;
+    }
+
+    window.toggleActionItem = function (idx) {
+        const n = getCurrentNote();
+        if (!n || !n.summary || !n.summary.actionItems || !n.summary.actionItems[idx]) return;
+        n.summary.actionItems[idx].done = !n.summary.actionItems[idx].done;
+        persistNotes();
+        renderSummaryPane();
+    };
+
+    window.regenerateLocalSummary = function () {
+        const n = getCurrentNote();
+        if (!n) return;
+        const res = buildSmartLocalSummaryAndMoM(n.transcript, n.momMeta && n.momMeta.attendees);
+        n.summary = res.summary;
+        persistNotes();
+        renderSummaryPane();
+        showToast("Ringkasan lokal diperbarui (< 50ms)!", "success");
+    };
+
+    const avatarColors = ["#01875F", "#2563EB", "#D97706", "#DC2626", "#7C3AED", "#0284C7"];
+    function getSpeakerColor(name) {
+        let h = 0;
+        for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % avatarColors.length;
+        return avatarColors[Math.abs(h)];
+    }
+
+    window.renderTranscriptPane = function () {
+        const n = getCurrentNote();
+        const box = document.getElementById("transcript-bubbles-box");
+        if (!n) return;
+        const q = (document.getElementById("tr-search-input").value || "").trim().toLowerCase();
+        const lines = String(n.transcript || "").split(/\n+/).map((l) => l.trim()).filter(Boolean);
+        const filtered = q ? lines.filter((l) => l.toLowerCase().includes(q)) : lines;
+
+        if (!filtered.length) {
+            box.innerHTML = '<div class="card" style="text-align:center;color:var(--text-muted);">Transkrip kosong atau tidak cocok dengan pencarian.</div>';
+            return;
+        }
+
+        box.innerHTML = filtered.map((line) => {
+            const m = line.match(/^\[(\d{1,2}:\d{2})\]\s*([^:]+):\s*(.*)$/);
+            const time = m ? m[1] : "00:00";
+            const speaker = m ? m[2].trim() : "Pembicara 1";
+            const text = m ? m[3].trim() : line;
+            const color = getSpeakerColor(speaker);
+            return '<div class="tr-bubble">' +
+                '<div class="tr-bubble-head">' +
+                    '<button type="button" class="tr-speaker-btn" onclick="openRenameSpeakerModal(\'' + escHtml(speaker).replace(/'/g, "\\'") + '\')">' +
+                        '<span class="tr-avatar" style="background:' + color + ';">' + escHtml(speaker.charAt(0).toUpperCase()) + '</span>' +
+                        '<span>' + escHtml(speaker) + '</span>' +
+                    '</button>' +
+                    '<span class="tr-time-badge">[' + time + ']</span>' +
+                '</div>' +
+                '<div style="font-size:13px;color:var(--text-main);">' + escHtml(text) + '</div>' +
+            '</div>';
+        }).join("");
+    };
+
+    window.openEditTranscriptModal = function () {
+        const n = getCurrentNote();
+        if (!n) return;
+        document.getElementById("edit-transcript-textarea").value = n.transcript || "";
+        openOverlay("modal-edit-transcript");
+    };
+
+    window.saveEditedTranscriptModal = function () {
+        const n = getCurrentNote();
+        if (!n) return;
+        n.transcript = document.getElementById("edit-transcript-textarea").value.trim();
+        persistNotes();
+        closeOverlay("modal-edit-transcript");
+        renderTranscriptPane();
+        showToast("Transkrip diperbarui di Local Storage.", "success");
+    };
+
+    window.openRenameSpeakerModal = function (oldName) {
+        pendingRenameSpeakerOld = oldName;
+        document.getElementById("rename-speaker-old-lbl").textContent = 'Ganti semua "' + oldName + '" menjadi:';
+        document.getElementById("rename-speaker-input").value = oldName;
+        openOverlay("modal-rename-speaker");
+    };
+
+    window.confirmRenameSpeaker = function () {
+        const newName = (document.getElementById("rename-speaker-input").value || "").trim();
+        const n = getCurrentNote();
+        if (!newName || !n || !pendingRenameSpeakerOld) { closeOverlay("modal-rename-speaker"); return; }
+        const escaped = pendingRenameSpeakerOld.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        n.transcript = String(n.transcript || "").replace(new RegExp("(\\[\\d{1,2}:\\d{2}\\]\\s*)" + escaped + ":", "g"), "$1" + newName + ":");
+        persistNotes();
+        closeOverlay("modal-rename-speaker");
+        renderTranscriptPane();
+        showToast("Nama pembicara diperbarui.", "success");
+    };
+
+    function copyTextSafe(text, okMsg) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+            document.execCommand("copy");
+            showToast(okMsg || "Teks disalin ke clipboard.", "success");
+        } catch (e) {
+            showToast("Gagal menyalin teks.", "error");
+        }
+        document.body.removeChild(ta);
+    }
+
+    window.copyTranscriptText = function () {
+        const n = getCurrentNote();
+        if (!n) return;
+        copyTextSafe(n.transcript || "", "Transkrip disalin ke clipboard.");
+    };
+
+    // ==================== 13. EXACT STANDARD 1-PAGE A4 FORMAT MOM ====================
+    function parseAttendeesList(raw) {
+        return String(raw || "").split(/\n+/).map((l) => l.trim()).filter(Boolean).map((line) => {
+            const cleaned = line.replace(/^\d+\.\s*/, "");
+            const idx = cleaned.indexOf("-");
+            if (idx > 0) return { name: cleaned.slice(0, idx).trim(), org: "- " + cleaned.slice(idx + 1).trim() };
+            return { name: cleaned, org: "" };
+        });
+    }
+
+    function buildStandardMoMHtml(meta, rows) {
+        const m = meta || {};
+        const list = parseAttendeesList(m.attendees || "");
+        const half = Math.max(7, Math.ceil(list.length / 2));
+        let attRowsHtml = "";
+        for (let i = 0; i < half; i++) {
+            const left = list[i] || { name: "", org: "" };
+            const right = list[i + half] || { name: "", org: "" };
+            const leftNum = left.name ? ((i + 1) + ". " + left.name) : "";
+            const rightNum = right.name ? ((i + half + 1) + ". " + right.name) : "";
+            const colonPrefix = i === 0 ? ":&nbsp;&nbsp;" : "&nbsp;&nbsp;&nbsp;";
+
+            attRowsHtml += "<tr>";
+            if (i === 0) attRowsHtml += '<td rowspan="' + half + '" contenteditable="true" style="font-weight:400;">Attendees<br>In person</td>';
+            attRowsHtml += '<td class="no-right-border" contenteditable="true">' + colonPrefix + escHtml(leftNum) + '</td>';
+            attRowsHtml += '<td class="no-left-border" contenteditable="true">' + escHtml(left.org) + '</td>';
+            attRowsHtml += '<td class="no-right-border" contenteditable="true">' + escHtml(rightNum) + '</td>';
+            attRowsHtml += '<td class="no-left-border" contenteditable="true">' + escHtml(right.org) + '</td>';
+            attRowsHtml += "</tr>";
+        }
+
+        const totalRows = Math.max(13, (rows || []).length);
+        let discRowsHtml = "";
+        for (let r = 0; r < totalRows; r++) {
+            const item = (rows && rows[r]) ? rows[r] : { no: "", matter: "", pic: "", due: "" };
+            discRowsHtml += "<tr>" +
+                '<td contenteditable="true">' + escHtml(item.no) + '</td>' +
+                '<td contenteditable="true">' + escHtml(item.matter) + '</td>' +
+                '<td contenteditable="true">' + escHtml(item.pic) + '</td>' +
+                '<td contenteditable="true">' + escHtml(item.due) + '</td>' +
+            "</tr>";
+        }
+
+        return '<div class="mom-project-title" contenteditable="true">' + escHtml(m.project || "PROJECT NAME") + '</div>' +
+            '<div class="mom-meeting-subtitle" contenteditable="true">' + escHtml(m.subtitle || "MOM Weekly Coordination Meeting") + '</div>' +
+            '<table class="mom-meta-table">' +
+                '<colgroup><col style="width:18.5%"><col style="width:24.5%"><col style="width:16.25%"><col style="width:24.5%"><col style="width:16.25%"></colgroup>' +
+                '<tr><td contenteditable="true">Date</td><td colspan="4" contenteditable="true">:&nbsp;&nbsp;<strong>' + escHtml(m.date || "-") + '</strong></td></tr>' +
+                '<tr><td contenteditable="true">Time</td><td colspan="4" contenteditable="true">:&nbsp;&nbsp;' + escHtml(m.time || "-") + '</td></tr>' +
+                '<tr><td contenteditable="true">Location</td><td colspan="4" contenteditable="true">:&nbsp;&nbsp;' + escHtml(m.location || "-") + '</td></tr>' +
+                attRowsHtml +
+            '</table>' +
+            '<table class="mom-discussion-table">' +
+                '<colgroup><col style="width:7%"><col style="width:53%"><col style="width:19%"><col style="width:21%"></colgroup>' +
+                '<thead><tr><th>No</th><th>Matter in Discussion</th><th>PIC</th><th>Due Date</th></tr></thead>' +
+                '<tbody>' + discRowsHtml + '</tbody>' +
+            '</table>' +
+            '<div class="mom-page-footer">Page 1</div>';
+    }
+
+    function applyScaleToA4(viewportId, innerId, paperId, zoom100) {
+        const vp = document.getElementById(viewportId);
+        const inner = document.getElementById(innerId);
+        const paper = document.getElementById(paperId);
+        if (!vp || !inner || !paper) return;
+
+        if (zoom100) {
+            vp.classList.add("zoom-100");
+            paper.style.transform = "scale(1)";
+            inner.style.height = paper.offsetHeight + "px";
+        } else {
+            vp.classList.remove("zoom-100");
+            const availW = Math.max(240, vp.clientWidth - 20);
+            const scale = Math.min(1, availW / 794);
+            paper.style.transform = "scale(" + scale + ")";
+            inner.style.height = Math.ceil(paper.offsetHeight * scale) + "px";
+        }
+    }
+
+    function updateA4Scale() {
+        applyScaleToA4("mom-scale-viewport", "mom-scale-inner", "mom-a4-paper", momZoom100);
+        applyScaleToA4("tpl-scale-viewport", "tpl-scale-inner", "tpl-a4-preview", false);
+    }
+
+    function renderMoMPane() {
+        const n = getCurrentNote();
+        if (!n) return;
+        const paper = document.getElementById("mom-a4-paper");
+        if (!n.momHtml) applyLocalSummaryAndMoMToNote(n);
+        paper.innerHTML = n.momHtml;
+        setTimeout(updateA4Scale, 40);
+    }
+
+    window.toggleMoMZoom = function () {
+        momZoom100 = !momZoom100;
+        document.getElementById("btn-mom-zoom").textContent = momZoom100 ? "🔍 Zoom 100%" : "🔍 Fit A4";
+        updateA4Scale();
+    };
+
+    window.openMoMEditModal = function () {
+        const n = getCurrentNote();
+        if (!n) return;
+        const m = n.momMeta || { project: n.title.toUpperCase(), subtitle: "MOM Weekly Coordination Meeting", date: "", time: "", location: "", attendees: "" };
+        document.getElementById("mom-in-project").value = m.project || "";
+        document.getElementById("mom-in-subtitle").value = m.subtitle || "";
+        document.getElementById("mom-in-date").value = m.date || "";
+        document.getElementById("mom-in-time").value = m.time || "";
+        document.getElementById("mom-in-location").value = m.location || "";
+        document.getElementById("mom-in-attendees").value = m.attendees || "";
+        openOverlay("modal-mom-edit");
+    };
+
+    window.applyMoMEditModal = function () {
+        const n = getCurrentNote();
+        if (!n) return;
+        n.momMeta = {
+            project: document.getElementById("mom-in-project").value.trim(),
+            subtitle: document.getElementById("mom-in-subtitle").value.trim(),
+            date: document.getElementById("mom-in-date").value.trim(),
+            time: document.getElementById("mom-in-time").value.trim(),
+            location: document.getElementById("mom-in-location").value.trim(),
+            attendees: document.getElementById("mom-in-attendees").value
+        };
+        const rows = [];
+        document.querySelectorAll("#mom-a4-paper .mom-discussion-table tbody tr").forEach((tr) => {
+            const tds = tr.querySelectorAll("td");
+            if (tds.length >= 4 && (tds[1].innerText.trim() || tds[0].innerText.trim())) {
+                rows.push({ no: tds[0].innerText.trim(), matter: tds[1].innerText.trim(), pic: tds[2].innerText.trim(), due: tds[3].innerText.trim() });
+            }
+        });
+        n.momHtml = buildStandardMoMHtml(n.momMeta, rows);
+        persistNotes();
+        renderMoMPane();
+        closeOverlay("modal-mom-edit");
+        showToast("Info & peserta MoM disimpan ke Local Storage.", "success");
+    };
+
+    window.syncMoMFromLocalSummary = function () {
+        const n = getCurrentNote();
+        if (!n) return;
+        const s = n.summary || buildSmartLocalSummaryAndMoM(n.transcript, n.momMeta && n.momMeta.attendees).summary;
+        const rows = (s.actionItems || []).map((a, idx) => ({ no: idx + 1, matter: a.task, pic: a.pic || "-", due: a.deadline || "-" }));
+        n.momHtml = buildStandardMoMHtml(n.momMeta || { project: n.title.toUpperCase() }, rows);
+        persistNotes();
+        renderMoMPane();
+        showToast("Tabel MoM disinkronkan dari Ringkasan Lokal.", "success");
+    };
+
+    window.addMoMRow = function () {
+        const tbody = document.querySelector("#mom-a4-paper .mom-discussion-table tbody");
+        if (!tbody) return;
+        const tr = document.createElement("tr");
+        tr.innerHTML = '<td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td>';
+        tbody.appendChild(tr);
+        saveEditedMoMFromDOM();
+        updateA4Scale();
+    };
+
+    window.saveEditedMoMFromDOM = function () {
+        const n = getCurrentNote();
+        const paper = document.getElementById("mom-a4-paper");
+        if (!n || !paper) return;
+        n.momHtml = paper.innerHTML;
+        persistNotes();
+    };
+
+    window.exportMoMWord = function () {
+        const n = getCurrentNote();
+        const paper = document.getElementById("mom-a4-paper");
+        if (!n || !paper) return;
+        const docHtml = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><style>@page{size:A4 portrait;margin:15mm;}body{font-family:Arial,sans-serif;font-size:10pt;color:#000;}table{border-collapse:collapse;width:100%;table-layout:fixed;}th,td{border:1px solid #222;padding:4px 6px;vertical-align:top;}th{background:#39c63d;font-weight:bold;text-align:center;}.no-right-border{border-right:none;}.no-left-border{border-left:none;}.mom-project-title{font-size:14pt;font-weight:bold;text-transform:uppercase;}.mom-meeting-subtitle{font-size:11.5pt;font-weight:bold;margin-bottom:10px;}</style></head><body>' + paper.innerHTML + '</body></html>';
+        const blob = new Blob(["\ufeff", docHtml], { type: "application/msword" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = (n.title || "MoM_A4").replace(/[^a-z0-9]/gi, "_") + ".doc";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 3000);
+        showToast("File Word (.doc) A4 diunduh.", "success");
+    };
+
+    window.exportMoMMarkdown = function () {
+        const n = getCurrentNote();
+        const paper = document.getElementById("mom-a4-paper");
+        if (!n || !paper) return;
+        const blob = new Blob([paper.innerText], { type: "text/markdown;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = (n.title || "MoM_A4").replace(/[^a-z0-9]/gi, "_") + ".md";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 3000);
+        showToast("File Markdown (.md) diunduh.", "success");
+    };
+
+    window.copyMoMPlainText = function () {
+        const paper = document.getElementById("mom-a4-paper");
+        if (!paper) return;
+        copyTextSafe(paper.innerText, "Teks MoM disalin ke clipboard.");
+    };
+
+    window.shareMoMWhatsApp = function () {
+        const paper = document.getElementById("mom-a4-paper");
+        if (!paper) return;
+        window.open("https://wa.me/?text=" + encodeURIComponent(paper.innerText.slice(0, 1800)), "_blank");
+    };
+
+    // ==================== 14. TANYA LOKAL (100% OFFLINE RELEVANCE Q&A) ====================
+    function renderAskPane() {
+        const n = getCurrentNote();
+        const box = document.getElementById("ask-chat-box");
+        if (!n) return;
+        const hist = n.chatHistory || [];
+        if (!hist.length) {
+            box.innerHTML = '<div class="chat-msg ai">Halo! Mesin <strong>Tanya Lokal</strong> siap mencari PIC, tenggat waktu, keputusan, atau topik dari catatan ini — 100% offline tanpa server.</div>';
+            return;
+        }
+        box.innerHTML = hist.map((m) => '<div class="chat-msg ' + (m.role === "user" ? "user" : "ai") + '">' + escHtml(m.text) + '</div>').join("");
+    }
+
+    function answerLocallyWithScoring(note, question) {
+        const q = question.toLowerCase();
+        const s = note.summary || buildSmartLocalSummaryAndMoM(note.transcript, note.momMeta && note.momMeta.attendees).summary;
+
+        if (q.includes("follow-up") || q.includes("draft") || q.includes("email")) {
+            return "Subjek: Follow-Up Rapat — " + note.title + "\n\nHalo Tim,\n\nRingkasan rapat:\n" + (s.executiveSummary || "-") + "\n\nDaftar Tugas:\n" +
+                ((s.actionItems || []).map((a, i) => (i + 1) + ". " + a.task + " (PIC: " + (a.pic || "-") + ", Due: " + (a.deadline || "-") + ")").join("\n") || "-");
+        }
+        if (q.includes("keputusan") || q.includes("sepakat") || q.includes("disetujui")) {
+            return (s.keyDecisions && s.keyDecisions.length)
+                ? "Keputusan Rapat:\n" + s.keyDecisions.map((d, i) => (i + 1) + ". " + d).join("\n")
+                : "Belum terdeteksi kalimat keputusan spesifik. Ringkasan: " + (s.executiveSummary || "-");
+        }
+        if (q.includes("tugas") || q.includes("pic") || q.includes("action") || q.includes("tenggat")) {
+            return (s.actionItems && s.actionItems.length)
+                ? "Daftar Action Items & PIC:\n" + s.actionItems.map((a, i) => (i + 1) + ". " + a.task + " — PIC: " + (a.pic || "-") + " (Due: " + (a.deadline || "-") + ")").join("\n")
+                : "Belum ada action item pada catatan ini.";
+        }
+
+        const tokens = q.replace(/[^a-z0-9\s]/g, "").split(/\s+/).filter((w) => w.length > 2);
+        const candidates = [
+            ...String(note.transcript || "").split(/\n+/).filter(Boolean),
+            ...(s.actionItems || []).map((a) => "[MoM] " + a.task + " (PIC: " + a.pic + ", Due: " + a.deadline + ")")
+        ];
+        const scored = candidates.map((line) => {
+            const low = line.toLowerCase();
+            let score = 0;
+            tokens.forEach((t) => { if (low.includes(t)) score += 1; });
+            return { line, score };
+        }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 4);
+
+        if (scored.length) {
+            return "Hasil pencarian lokal paling relevan:\n• " + scored.map((x) => x.line).join("\n• ");
+        }
+        return "Tidak ditemukan kata kunci persis. Ringkasan utama rapat:\n" + (s.executiveSummary || "-");
+    }
+
+    window.sendQuickQuestion = function (q) {
+        document.getElementById("ask-input").value = q;
+        sendAskMessage();
+    };
+
+    window.sendAskMessage = function () {
+        const inp = document.getElementById("ask-input");
+        const q = (inp.value || "").trim();
+        const n = getCurrentNote();
+        if (!q || !n) return;
+
+        inp.value = "";
+        n.chatHistory = n.chatHistory || [];
+        n.chatHistory.push({ role: "user", text: q });
+        n.chatHistory.push({ role: "ai", text: answerLocallyWithScoring(n, q) });
+        persistNotes();
+        renderAskPane();
+    };
+
+    // ==================== 15. TEMPLATE, SETTINGS, BACKUP & PRELOADED AZUR BALI ====================
+    function getSampleMeta() {
+        return {
+            project: "AZUR BALI - INTERIOR BUNGALOW 9",
+            subtitle: "MOM Weekly Coordination Meeting",
+            date: "Wednesday, 2 December 2026",
+            time: "15:00 – 16:30 WITA",
+            location: "Site Office BTID Meeting Room A",
+            attendees: [
+                "1. Hendri - BTID", "2. Richy - BTID", "3. Eka Santika - BTID", "4. Laurencia - BTID",
+                "5. Paramita - BTID", "6. Julian - BTID", "7. Kadek - BTID", "8. Ari Sonhara - BTID",
+                "9. Kadek - BTID", "10. Ari Sonhara - BTID", "11. Ihwan - BTID", "12. Priskila - LUBAN",
+                "13. Peter Shang - LUBAN", "14. Jannliu - LUBAN"
+            ].join("\n")
+        };
+    }
+
+    function getSampleRows() {
+        return [
+            { no: 1, matter: "Review interior mock-up & approval on Bungalow 9 finishes", pic: "Julian / Peter Shang", due: "05 Dec 2026" },
+            { no: 2, matter: "BTID coordination regarding electrical routing & service access", pic: "Ari Sonhara / Kadek", due: "07 Dec 2026" },
+            { no: 3, matter: "Material delivery schedule for specialized bungalow fittings", pic: "Laurencia / Priskila", due: "09 Dec 2026" },
+            { no: 4, matter: "Site coordination for structural adjustments & interior fit-out", pic: "Hendri / Jannliu", due: "11 Dec 2026" },
+            { no: 5, matter: "Weekly progress report & site inspection schedule", pic: "Richy", due: "12 Dec 2026" }
+        ];
+    }
+
+    function seedSampleMeeting() {
+        const meta = getSampleMeta();
+        const rows = getSampleRows();
+        const sampleNote = {
+            id: "sample_azur_bali_9",
+            title: "AZUR BALI - INTERIOR BUNGALOW 9",
+            category: "Proyek",
+            createdAt: Date.now(),
+            audioDuration: 5400,
+            transcript: [
+                "[00:05] Hendri (BTID): Selamat sore rekan-rekan BTID dan tim LUBAN. Hari ini kita review progres interior Bungalow 9.",
+                "[01:20] Julian (BTID): Mock-up finishing interior Bungalow 9 sudah siap. Disepakati bersama Peter Shang untuk finalisasi approval sebelum 5 Dec 2026.",
+                "[03:10] Ari Sonhara (BTID): Untuk jalur kelistrikan dan service access, saya bersama Kadek akan sinkronkan gambar kerja maksimal 7 Dec 2026.",
+                "[05:45] Laurencia (BTID): Jadwal pengiriman material fittings khusus akan kami konfirmasi bersama Priskila dari LUBAN paling lambat 9 Dec 2026.",
+                "[08:15] Richy (BTID): Laporan progres mingguan dan jadwal inspeksi lapangan akan saya kirimkan pada 12 Dec 2026."
+            ].join("\n"),
+            summary: {
+                executiveSummary: "Rapat koordinasi mingguan BTID dan LUBAN membahas persetujuan mock-up interior Bungalow 9, sinkronisasi jalur kelistrikan, jadwal pengiriman material fittings khusus, serta inspeksi lapangan.",
+                mainTopics: [
+                    "Persetujuan mock-up & finishing interior Bungalow 9",
+                    "Koordinasi jalur elektrikal & akses servis",
+                    "Jadwal pengiriman material fittings khusus dari LUBAN",
+                    "Penyesuaian struktur & jadwal inspeksi mingguan"
+                ],
+                keyDecisions: [
+                    "Disepakati approval finishing interior Bungalow 9 selesai paling lambat 5 Dec 2026.",
+                    "Pengiriman material fittings khusus dikawal bersama oleh Laurencia (BTID) dan Priskila (LUBAN)."
+                ],
+                actionItems: rows.map((r) => ({ task: r.matter, pic: r.pic, deadline: r.due, done: false })),
+                openIssues: ["Menunggu konfirmasi akhir akses servis area timur Bungalow 9."]
+            },
+            momMeta: meta,
+            momHtml: buildStandardMoMHtml(meta, rows),
+            chatHistory: [],
+            engineUsed: "100% Lokal"
+        };
+        allNotes = allNotes.filter((x) => x.id !== sampleNote.id);
+        allNotes.unshift(sampleNote);
+        persistNotes();
+    }
+
+    function renderTemplatePreview() {
+        const preview = document.getElementById("tpl-a4-preview");
+        const customHeader = safeLocalStorage.get(LS_KEYS.CUSTOM_TPL);
+        const meta = getSampleMeta();
+        if (customHeader) meta.project = customHeader;
+        preview.innerHTML = buildStandardMoMHtml(meta, getSampleRows());
+        document.getElementById("custom-tpl-status").textContent = customHeader ? ("Header kustom aktif: " + customHeader) : "Menggunakan standar resmi AZUR BALI.";
+        setTimeout(updateA4Scale, 40);
+    }
+
+    window.handleCustomTemplateUpload = function (ev) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            const firstLine = String(reader.result || "").split(/\r?\n/).map((l) => l.trim()).find(Boolean) || file.name;
+            safeLocalStorage.set(LS_KEYS.CUSTOM_TPL, firstLine.slice(0, 80));
+            renderTemplatePreview();
+            showToast("Header template kustom disimpan ke Local Storage.", "success");
+        };
+        reader.readAsText(file);
+    };
+
+    window.resetStandardTemplate = function () {
+        safeLocalStorage.remove(LS_KEYS.CUSTOM_TPL);
+        renderTemplatePreview();
+        showToast("Template dikembalikan ke standar AZUR BALI.", "info");
+    };
+
+    function loadPrefs() {
+        const raw = safeLocalStorage.get(LS_KEYS.PREFS);
+        if (raw) {
+            try { appPrefs = Object.assign(appPrefs, JSON.parse(raw)); } catch (e) {}
+        }
+    }
+
+    function renderSettingsUI() {
+        document.getElementById("set-default-project").value = appPrefs.defaultProject || "";
+        document.getElementById("set-default-lang").value = appPrefs.whisperLang || "indonesian";
+        document.getElementById("set-default-model").value = appPrefs.whisperModel || "Xenova/whisper-tiny";
+    }
+
+    window.saveSettingsPrefs = function () {
+        appPrefs.defaultProject = document.getElementById("set-default-project").value.trim() || "AZUR BALI - INTERIOR BUNGALOW 9";
+        appPrefs.whisperLang = document.getElementById("set-default-lang").value;
+        appPrefs.whisperModel = document.getElementById("set-default-model").value;
+        safeLocalStorage.set(LS_KEYS.PREFS, JSON.stringify(appPrefs));
+        checkWhisperInstalledOnDevice();
+        showToast("Pengaturan disimpan ke Local Storage.", "success");
+    };
+
+    window.exportBackupJSON = function () {
+        const blob = new Blob([JSON.stringify({ exportedAt: Date.now(), prefs: appPrefs, notes: allNotes }, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "NotulaAI_LocalStorage_Backup_" + new Date().toISOString().slice(0, 10) + ".json";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 3000);
+        showToast("Backup JSON diunduh.", "success");
+    };
+
+    window.importBackupJSON = function (ev) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            try {
+                const parsed = JSON.parse(reader.result);
+                const list = Array.isArray(parsed) ? parsed : (parsed.notes || []);
+                list.forEach((item) => {
+                    if (item && item.id) {
+                        allNotes = allNotes.filter((x) => x.id !== item.id);
+                        allNotes.push(item);
+                    }
+                });
+                allNotes.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                persistNotes();
+                renderNotesList();
+                showToast("Berhasil restore " + list.length + " catatan ke Local Storage.", "success");
+            } catch (e) { showToast("File JSON tidak valid.", "error"); }
+        };
+        reader.readAsText(file);
+    };
+
+    window.reloadSampleMeeting = function () {
+        seedSampleMeeting();
+        renderNotesList();
+        showToast("Contoh rapat AZUR BALI dimuat ulang.", "success");
+    };
+
+    window.askConfirmClearAll = function () {
+        document.getElementById("confirm-title").textContent = "Bersihkan Semua Catatan?";
+        document.getElementById("confirm-msg").textContent = "Semua catatan di Local Storage akan dihapus permanen (cache model Whisper tetap aman).";
+        document.getElementById("confirm-ok-btn").onclick = () => {
+            closeOverlay("modal-confirm");
+            allNotes = [];
+            persistNotes();
+            clearCheckpoint();
+            renderNotesList();
+            showToast("Semua catatan di Local Storage dibersihkan.", "info");
+        };
+        openOverlay("modal-confirm");
+    };
+
+    // ==================== 16. INSTANT BOOT SEQUENCE ====================
+    document.addEventListener("DOMContentLoaded", async () => {
+        safeLocalStorage.test();
+        if (isContentUri || !lsAvailable) {
+            document.getElementById("content-uri-banner").classList.add("visible");
+            document.getElementById("header-storage-sub").textContent = "Mode File Lokal";
+        }
+
+        loadPrefs();
+        loadNotesFromLocalStorage();
+        if (allNotes.length === 0) seedSampleMeeting();
+
+        renderNotesList();
+        renderCheckpointCard();
+        updateLocalStorageUI();
+        await checkWhisperInstalledOnDevice();
+        window.addEventListener("resize", updateA4Scale);
+    });
+})();
+</script>
+</body>
+</html>
